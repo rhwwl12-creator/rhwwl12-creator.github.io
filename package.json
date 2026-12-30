@@ -9,7 +9,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "test": "vitest run",
-    "set-adsense": "node scripts/configure-monetization.mjs"
+    "set-adsense": "node scripts/configure-monetization.mjs",
+    "set-affiliate": "node scripts/set-affiliate.mjs"
   },
   "dependencies": {
     "astro": "^5.18.0"

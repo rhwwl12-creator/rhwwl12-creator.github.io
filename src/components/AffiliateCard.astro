@@ -20,6 +20,9 @@ const offer = SITE_CONFIG.affiliateOffers.find((item) => item.category === categ
         <span class="affiliate-badge">{offer.badge}</span>
         <h3>{offer.title}</h3>
         <p>{offer.description}</p>
+        <small style="display:block;margin-top:6px;font-size:0.76rem;color:var(--text-muted);">
+          ※ 제휴 링크를 통해 상품 구매·서비스 이용 시 일정액의 수수료를 제공받을 수 있습니다.
+        </small>
       </div>
       {offer.enabled ? (
         <a

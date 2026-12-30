@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>머니툴즈 2027 퀵 계산기</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="ext-header">
+      <div class="ext-brand">
+        <img src="icons/icon48.png" alt="" width="22" height="22" />
+        <span>머니툴즈</span>
+        <span class="badge">2027 반영</span>
+      </div>
+      <a
+        href="https://rhwwl12-creator.github.io/?utm_source=chrome_extension"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="web-link"
+      >
+        전체 11종 ↗
+      </a>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="계산기 선택">
+      <button type="button" class="tab-btn active" data-tab="salary">연봉</button>
+      <button type="button" class="tab-btn" data-tab="fl">3.3% 역산</button>
+      <button type="button" class="tab-btn" data-tab="mw">시급·주휴</button>
+      <button type="button" class="tab-btn" data-tab="fin">대출·복리</button>
+    </nav>
+
+    <main class="ext-main">
+      <!-- TAB 1: SALARY -->
+      <section id="tab-salary" class="panel">
+        <div class="row-2">
+          <div class="field">
+            <label for="sal-year">적용 연도</label>
+            <select id="sal-year">
+              <option value="2027" selected>2027년 (연금 5.0%)</option>
+              <option value="2026">2026년 (연금 4.75%)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sal-dep">부양가족(본인포함)</label>
+            <select id="sal-dep">
+              <option value="1" selected>1명</option>
+              <option value="2">2명</option>
+              <option value="3">3명</option>
+              <option value="4">4명</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="sal-annual">연봉 (세전)</label>
+            <span id="sal-words" class="hint">5,000만 원</span>
+          </div>
+          <input id="sal-annual" type="text" inputmode="numeric" value="50,000,000" />
+          <div class="chips">
+            <button type="button" class="chip" data-sal="30000000">3천</button>
+            <button type="button" class="chip" data-sal="40000000">4천</button>
+            <button type="button" class="chip" data-sal="50000000">5천</button>
+            <button type="button" class="chip" data-sal="60000000">6천</button>
+            <button type="button" class="chip" data-sal="80000000">8천</button>
+            <button type="button" class="chip" data-sal="100000000">1억</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="sal-nontax">월 비과세 식대 (원)</label>
+          <input id="sal-nontax" type="text" inputmode="numeric" value="200,000" />
+        </div>
+
+        <div class="result-card">
+          <div class="result-label">월 예상 실수령액</div>
+          <div id="sal-net" class="result-val">0원</div>
+          <div id="sal-sub" class="result-sub">공제 합계 0원</div>
+        </div>
+
+        <div class="mini-grid">
+          <div><small>국민연금</small><strong id="sal-np">0원</strong></div>
+          <div><small>건강+요양</small><strong id="sal-hi">0원</strong></div>
+          <div><small>고용보험</small><strong id="sal-ei">0원</strong></div>
+          <div><small>소득+지방세</small><strong id="sal-tx">0원</strong></div>
+        </div>
+
+        <button type="button" class="copy-btn" data-copy="salary">📋 결과 복사하기</button>
+      </section>
+
+      <!-- TAB 2: FREELANCER 3.3% -->
+      <section id="tab-fl" class="panel hidden">
+        <div class="field">
+          <label for="fl-mode">계산 방향</label>
+          <select id="fl-mode">
+            <option value="gross_to_net" selected>세전 계약금 → 3.3% 공제 실수령액</option>
+            <option value="net_to_gross">목표 실수령액 → 세전 청구액 역산</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="fl-amount" id="fl-lbl">세전 계약 금액</label>
+            <span id="fl-words" class="hint">300만 원</span>
+          </div>
+          <input id="fl-amount" type="text" inputmode="numeric" value="3,000,000" />
+          <div class="chips">
+            <button type="button" class="chip" data-fl="1000000">100만</button>
+            <button type="button" class="chip" data-fl="2000000">200만</button>
+            <button type="button" class="chip" data-fl="3000000">300만</button>
+            <button type="button" class="chip" data-fl="5000000">500만</button>
+          </div>
+        </div>
+
+        <div class="result-card emerald">
+          <div id="fl-res-lbl" class="result-label">실수령 입금 예상액</div>
+          <div id="fl-res-main" class="result-val">0원</div>
+          <div id="fl-res-sub" class="result-sub">원천징수 3.3%: 0원</div>
+        </div>
+
+        <button type="button" class="copy-btn" data-copy="fl">📋 정산 결과 복사하기</button>
+      </section>
+
+      <!-- TAB 3: MINIMUM WAGE -->
+      <section id="tab-mw" class="panel hidden">
+        <div class="field">
+          <div class="label-row">
+            <label for="mw-hourly">시급 (2027 최저 10,700원)</label>
+            <span id="mw-warn" class="warn-tag hidden">최저임금 미달!</span>
+          </div>
+          <input id="mw-hourly" type="text" inputmode="numeric" value="10,700" />
+          <div class="chips">
+            <button type="button" class="chip" data-mw="10700">2027 최저</button>
+            <button type="button" class="chip" data-mw="10320">2026 최저</button>
+            <button type="button" class="chip" data-mw="12000">12,000원</button>
+            <button type="button" class="chip" data-mw="15000">15,000원</button>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="mw-daily">일 근무시간</label>
+            <input id="mw-daily" type="number" step="0.5" min="1" max="24" value="8" />
+          </div>
+          <div class="field">
+            <label for="mw-days">주 근무일수</label>
+            <input id="mw-days" type="number" step="1" min="1" max="7" value="5" />
+          </div>
+        </div>
+
+        <div class="result-card emerald">
+          <div id="mw-res-lbl" class="result-label">월 예상 급여 (주휴수당 포함 · 209시간)</div>
+          <div id="mw-res-month" class="result-val">2,236,300원</div>
+          <div id="mw-res-sub" class="result-sub">1주 주휴수당 85,600원</div>
+        </div>
+
+        <button type="button" class="copy-btn" data-copy="mw">📋 급여 결과 복사하기</button>
+      </section>
+
+      <!-- TAB 4: LOAN & COMPOUND -->
+      <section id="tab-fin" class="panel hidden">
+        <div class="field">
+          <label for="fin-mode">금융 모드</label>
+          <select id="fin-mode">
+            <option value="loan" selected>대출 원리금균등 월 상환금</option>
+            <option value="compound">복리 투자 예상 자산 (적립식)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="fin-amt" id="fin-amt-lbl">대출 원금</label>
+            <span id="fin-words" class="hint">1억 원</span>
+          </div>
+          <input id="fin-amt" type="text" inputmode="numeric" value="100,000,000" />
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="fin-rate" id="fin-rate-lbl">연 이자율 (%)</label>
+            <input id="fin-rate" type="number" step="0.1" min="0" max="50" value="4.2" />
+          </div>
+          <div class="field">
+            <label for="fin-term" id="fin-term-lbl">기간 (년)</label>
+            <input id="fin-term" type="number" step="1" min="1" max="40" value="10" />
+          </div>
+        </div>
+
+        <div id="fin-monthly-wrap" class="field hidden">
+          <label for="fin-monthly">매월 추가 적립금 (원)</label>
+          <input id="fin-monthly" type="text" inputmode="numeric" value="500,000" />
+        </div>
+
+        <div class="result-card">
+          <div id="fin-res-lbl" class="result-label">매월 예상 상환금</div>
+          <div id="fin-res-main" class="result-val">0원</div>
+          <div id="fin-res-sub" class="result-sub">총 이자 0원</div>
+        </div>
+
+        <button type="button" class="copy-btn" data-copy="fin">📋 금융 결과 복사하기</button>
+      </section>
+    </main>
+
+    <footer class="ext-footer">
+      <a
+        href="https://rhwwl12-creator.github.io/?utm_source=chrome_extension&utm_medium=popup_footer"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        실업급여 · 육아휴직 · 취득세 · 상세 조견표 보기 →
+      </a>
+    </footer>
+
+    <div id="toast" class="toast">복사되었습니다!</div>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
