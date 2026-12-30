@@ -1,0 +1,413 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AdSlot from '../components/AdSlot.astro';
+import AffiliateCard from '../components/AffiliateCard.astro';
+import FaqSection from '../components/FaqSection.astro';
+import { calculateAcquisitionTax, calculateGiftTax } from '../lib/calculators/propertyTax';
+import { formatKoreanCurrencyWords, formatWon } from '../lib/format';
+
+const initialAcq = calculateAcquisitionTax({
+  price: 600_000_000,
+  areaType: 'under_85',
+  houseCount: '1_house',
+  firstTimeReductionMode: 'none',
+});
+
+const initialGift = calculateGiftTax({
+  giftAmount: 200_000_000,
+  priorGifts10Years: 0,
+  relation: 'adult_child',
+  marriageChildbirthDeduction: false,
+  generationSkipping: false,
+});
+
+const acqSamplePrices = [300_000_000, 500_000_000, 600_000_000, 750_000_000, 900_000_000, 1_200_000_000];
+const acqTable = acqSamplePrices.map((price) => ({
+  price,
+  normal: calculateAcquisitionTax({ price, areaType: 'under_85', houseCount: '1_house', firstTimeReductionMode: 'none' }),
+  firstTime: calculateAcquisitionTax({ price, areaType: 'under_85', houseCount: '1_house', firstTimeReductionMode: 'general_2m' }),
+}));
+
+const faqs = [
+  {
+    question: '6억~9억 원 사이 1주택 취득세는 왜 1%~3% 사이로 조금씩 달라지나요?',
+    answer:
+      '지방세법상 6억 원 이하 1%, 9억 원 초과 3%가 적용되며 그 사이 구간(6억 초과~9억 이하)은 급격한 세금 절벽을 막기 위해 "(취득가액(억) × 2/3 - 3)%" 비례세율 공식이 적용됩니다. 예를 들어 7억 5,000만 원 주택의 취득세율은 정확히 2.0%입니다.',
+  },
+  {
+    question: '생애최초 주택 구입 취득세 감면(200만~300만 원) 조건은 무엇인가요?',
+    answer:
+      '본인과 배우자 모두 무주택자이고 취득가액 12억 원 이하 주택을 유상 매매할 때 일반 주택은 최대 200만 원, 소형 비아파트·인구감소지역·청년 우대 요건 등은 최대 300만 원 한도로 취득세가 감면됩니다. 취득 후 3년 이내 매각·증여·임대 시 감면액이 추징될 수 있습니다.',
+  },
+  {
+    question: '혼인·출산 증여재산 공제 1억 원은 기존 5,000만 원 공제와 합산되나요?',
+    answer:
+      '네! 성년 자녀가 부모·조부모(직계존속)로부터 증여받을 때 기본 10년 5,000만 원 공제에 더해, 혼인신고일 전후 2년 이내 또는 출산·입양일로부터 2년 이내에 증여받으면 1억 원이 추가 공제되어 1인당 최대 1억 5,000만 원(신혼부부 양가 합산 최대 3억 원)까지 증여세 없이 지원받을 수 있습니다.',
+  },
+  {
+    question: '증여세 신고세액공제 3%는 언제 적용되나요?',
+    answer:
+      '증여일이 속한 달의 말일부터 3개월 이내에 국세청 홈택스나 세무서에 자진 신고하면 산출세액의 3%를 세액공제받을 수 있습니다.',
+  },
+];
+---
+
+<BaseLayout
+  title="주택 취득세 계산기 · 가족 증여세 계산기 (생애최초 감면 · 혼인출산 1억 공제)"
+  description="1주택 6~9억 비례세율, 다주택 중과, 생애최초 취득세 200~300만 원 감면과 부모·배우자 증여세(혼인·출산 1억 추가공제·3% 자진신고 공제)를 한 곳에서 정확하게 계산하세요."
+  canonicalPath="/property-tax"
+  appSchemaName="주택 취득세 및 가족 증여세 계산기"
+>
+  <section class="page-hero">
+    <span class="eyebrow">🏛️ 생애최초 취득세 감면 · 혼인·출산 증여 1억 추가공제 반영</span>
+    <h1>주택 취득세 · 증여세 통합 세금 계산기</h1>
+    <p>
+      아파트·주택 매매 시 내야 할 취득세·지방교육세·농어촌특별세와 가족 간 현금·부동산 증여 시 예상 증여세를 즉시 계산합니다.
+    </p>
+  </section>
+
+  <AdSlot slotKey="topBanner" label="취득세·증여세 계산기 상단 배너" />
+
+  <div class="segmented" role="tablist" aria-label="세금 계산기 선택" style="margin-bottom: 22px;">
+    <button type="button" role="tab" class="segmented-btn active" data-pt-tab="acq">
+      🏠 주택 취득세 계산기
+    </button>
+    <button type="button" role="tab" class="segmented-btn" data-pt-tab="gift">
+      🎁 가족 증여세 계산기
+    </button>
+  </div>
+
+  <!-- TAB 1: ACQUISITION TAX -->
+  <section id="pt-panel-acq">
+    <div class="calc-grid">
+      <div class="card">
+        <h2 class="card-title">주택 취득 조건 입력</h2>
+
+        <div class="field-group">
+          <label class="field-label" for="acq-price">
+            <span>주택 매매 가액 (취득가액)</span>
+            <span id="acq-price-words" class="field-hint">{formatKoreanCurrencyWords(600_000_000)}</span>
+          </label>
+          <div class="input-wrap">
+            <input id="acq-price" type="text" inputmode="numeric" class="text-input has-unit" value="600,000,000" />
+            <span class="input-unit">원</span>
+          </div>
+          <div class="chip-row">
+            <button type="button" class="chip-btn" data-set-acq="400000000">4억</button>
+            <button type="button" class="chip-btn" data-set-acq="600000000">6억</button>
+            <button type="button" class="chip-btn" data-set-acq="750000000">7.5억</button>
+            <button type="button" class="chip-btn" data-set-acq="900000000">9억</button>
+            <button type="button" class="chip-btn" data-set-acq="1200000000">12억</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="acq-house">취득 후 주택 수 · 지역 구분</label>
+          <select id="acq-house" class="select-input">
+            <option value="1_house" selected>1주택 (무주택자 매수 / 일시적 2주택 · 1~3%)</option>
+            <option value="2_house_non_adj">비조정대상지역 2주택 (1~3%)</option>
+            <option value="2_house_adj">조정대상지역 2주택 (중과 8%)</option>
+            <option value="3_plus_non_adj">비조정대상지역 3주택 (중과 8%)</option>
+            <option value="3_plus_adj">조정대상지역 3주택 이상 (중과 12%)</option>
+          </select>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field-group">
+            <label class="field-label" for="acq-area">전용면적 구분</label>
+            <select id="acq-area" class="select-input">
+              <option value="under_85" selected>85㎡ 이하 (국민평형 · 농특세 비과세)</option>
+              <option value="over_85">85㎡ 초과 (농특세 부과)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="acq-first">생애최초 주택 감면 (12억 이하)</label>
+            <select id="acq-first" class="select-input">
+              <option value="none" selected>해당 없음 (일반)</option>
+              <option value="general_2m">생애최초 일반 (최대 200만 원 감면)</option>
+              <option value="special_3m">소형·인구감소·청년 특례 (최대 300만 원)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card calc-result-sticky">
+        <div class="result-hero">
+          <div class="result-hero-label">예상 취득세 납부 총액 (지방교육세·농특세 포함)</div>
+          <div id="acq-res-total" class="result-hero-value num">{formatWon(initialAcq.totalTax)}</div>
+          <div class="result-hero-sub">
+            매매가 대비 실효 세율 <strong id="acq-res-eff" class="num">{initialAcq.effectiveRatePercent}%</strong>
+          </div>
+        </div>
+
+        <ul class="breakdown-list">
+          <li class="breakdown-item">
+            <span class="breakdown-label">취득세 본세 (<span id="acq-res-rate">{initialAcq.acqRatePercent}%</span>)</span>
+            <span id="acq-res-raw" class="breakdown-val num">{formatWon(initialAcq.rawAcquisitionTax)}</span>
+          </li>
+          <li class="breakdown-item">
+            <span class="breakdown-label">생애최초 감면 공제</span>
+            <span id="acq-res-red" class="breakdown-val plus num">-{formatWon(initialAcq.firstTimeReductionApplied)}</span>
+          </li>
+          <li class="breakdown-item">
+            <span class="breakdown-label">지방교육세</span>
+            <span id="acq-res-edu" class="breakdown-val num">{formatWon(initialAcq.localEducationTax)}</span>
+          </li>
+          <li class="breakdown-item">
+            <span class="breakdown-label">농어촌특별세</span>
+            <span id="acq-res-rural" class="breakdown-val num">{formatWon(initialAcq.ruralSpecialTax)}</span>
+          </li>
+          <li class="breakdown-item total">
+            <span>최종 납부 예상 총액</span>
+            <span id="acq-res-final" class="breakdown-val num">{formatWon(initialAcq.totalTax)}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: GIFT TAX -->
+  <section id="pt-panel-gift" style="display:none;">
+    <div class="calc-grid">
+      <div class="card">
+        <h2 class="card-title">증여 조건 입력</h2>
+
+        <div class="field-group">
+          <label class="field-label" for="gf-amount">
+            <span>이번 증여 금액</span>
+            <span id="gf-amount-words" class="field-hint">{formatKoreanCurrencyWords(200_000_000)}</span>
+          </label>
+          <div class="input-wrap">
+            <input id="gf-amount" type="text" inputmode="numeric" class="text-input has-unit" value="200,000,000" />
+            <span class="input-unit">원</span>
+          </div>
+          <div class="chip-row">
+            <button type="button" class="chip-btn" data-set-gf="50000000">5,000만</button>
+            <button type="button" class="chip-btn" data-set-gf="150000000">1.5억</button>
+            <button type="button" class="chip-btn" data-set-gf="200000000">2억</button>
+            <button type="button" class="chip-btn" data-set-gf="500000000">5억</button>
+            <button type="button" class="chip-btn" data-set-gf="600000000">6억</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="gf-prior">
+            <span>최근 10년 내 동일인 사전증여 합산액</span>
+            <span id="gf-prior-words" class="field-hint">0원</span>
+          </label>
+          <div class="input-wrap">
+            <input id="gf-prior" type="text" inputmode="numeric" class="text-input has-unit" value="0" />
+            <span class="input-unit">원</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="gf-relation">증여자와의 관계 (10년 증여재산공제)</label>
+          <select id="gf-relation" class="select-input">
+            <option value="adult_child" selected>부모·조부모 → 성년 자녀 (5,000만 원 공제)</option>
+            <option value="minor_child">부모·조부모 → 미성년 자녀 (2,000만 원 공제)</option>
+            <option value="spouse">배우자 간 증여 (6억 원 공제)</option>
+            <option value="ascendant">자녀 → 부모 (5,000만 원 공제)</option>
+            <option value="other_relative">기타 친족 6촌 혈족·4촌 인척 (1,000만 원)</option>
+            <option value="non_relative">타인 (공제 없음)</option>
+          </select>
+        </div>
+
+        <div class="field-group" style="display:flex;flex-direction:column;gap:10px;">
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.92rem;font-weight:600;cursor:pointer;">
+            <input id="gf-marriage" type="checkbox" />
+            <span>혼인·출산 증여재산 추가공제 +1억 원 적용 (직계존속 → 성년 자녀)</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.92rem;font-weight:600;cursor:pointer;">
+            <input id="gf-skip" type="checkbox" />
+            <span>세대생략 증여 할증 (+30%, 조부모 → 손자녀 직접 증여)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card calc-result-sticky">
+        <div class="result-hero emerald">
+          <div class="result-hero-label">예상 증여세 납부액 (3개월 내 자진신고 3% 공제 반영)</div>
+          <div id="gf-res-final" class="result-hero-value num">{formatWon(initialGift.finalGiftTax)}</div>
+          <div class="result-hero-sub">
+            과세표준 <strong id="gf-res-base-sub" class="num">{formatWon(initialGift.taxBase)}</strong> · 적용 세율{' '}
+            <strong id="gf-res-rate" class="num">{initialGift.appliedBracketRatePercent}%</strong>
+          </div>
+        </div>
+
+        <ul class="breakdown-list">
+          <li class="breakdown-item">
+            <span class="breakdown-label">총 증여재산 가액</span>
+            <span id="gf-res-total" class="breakdown-val num">{formatWon(initialGift.totalGiftAmount)}</span>
+          </li>
+          <li class="breakdown-item">
+            <span class="breakdown-label">증여재산공제 합계</span>
+            <span id="gf-res-ded" class="breakdown-val plus num">-{formatWon(initialGift.totalDeduction)}</span>
+          </li>
+          <li class="breakdown-item">
+            <span class="breakdown-label">증여세 산출세액</span>
+            <span id="gf-res-calc" class="breakdown-val num">{formatWon(initialGift.calculatedTax)}</span>
+          </li>
+          <li class="breakdown-item">
+            <span class="breakdown-label">세대생략 할증 (+30%)</span>
+            <span id="gf-res-skip" class="breakdown-val minus num">+{formatWon(initialGift.generationSkippingSurcharge)}</span>
+          </li>
+          <li class="breakdown-item">
+            <span class="breakdown-label">자진신고 세액공제 (-3%)</span>
+            <span id="gf-res-credit" class="breakdown-val plus num">-{formatWon(initialGift.filingTaxCredit)}</span>
+          </li>
+          <li class="breakdown-item total">
+            <span>최종 납부 예상 증여세</span>
+            <span id="gf-res-pay" class="breakdown-val num">{formatWon(initialGift.finalGiftTax)}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <AdSlot slotKey="resultBottom" label="취득세·증여세 계산기 결과 하단 배너" />
+  <AffiliateCard category="real-estate" />
+
+  <section class="section-block" aria-labelledby="acq-table-heading">
+    <h2 id="acq-table-heading" class="section-heading">1주택 매매가별 취득세 조견표 (전용 85㎡ 이하 기준)</h2>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>주택 매매가</th>
+            <th>취득세율</th>
+            <th>일반 1주택 총 납부세액</th>
+            <th>생애최초 200만 감면 시</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            acqTable.map((row) => (
+              <tr>
+                <td>{formatKoreanCurrencyWords(row.price)}</td>
+                <td class="num">{row.normal.acqRatePercent}%</td>
+                <td class="num">{formatWon(row.normal.totalTax)}</td>
+                <td class="num highlight-col">{formatWon(row.firstTime.totalTax)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <FaqSection items={faqs} />
+
+  <script>
+    import {
+      calculateAcquisitionTax,
+      calculateGiftTax,
+      type FirstTimeReductionMode,
+      type GiftRelation,
+      type HouseAreaType,
+      type HouseCountType,
+    } from '../lib/calculators/propertyTax';
+    import { formatKoreanCurrencyWords, formatNumber, formatWon, parseNumberInput } from '../lib/format';
+
+    function setText(id: string, val: string) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    }
+
+    const tabs = document.querySelectorAll<HTMLButtonElement>('[data-pt-tab]');
+    const pAcq = document.getElementById('pt-panel-acq');
+    const pGift = document.getElementById('pt-panel-gift');
+    tabs.forEach((tab) =>
+      tab.addEventListener('click', () => {
+        const key = tab.dataset.ptTab || 'acq';
+        tabs.forEach((t) => t.classList.toggle('active', t.dataset.ptTab === key));
+        if (pAcq) pAcq.style.display = key === 'acq' ? 'block' : 'none';
+        if (pGift) pGift.style.display = key === 'gift' ? 'block' : 'none';
+      })
+    );
+
+    const acqPrice = document.getElementById('acq-price') as HTMLInputElement;
+    const acqHouse = document.getElementById('acq-house') as HTMLSelectElement;
+    const acqArea = document.getElementById('acq-area') as HTMLSelectElement;
+    const acqFirst = document.getElementById('acq-first') as HTMLSelectElement;
+
+    function renderAcq() {
+      const price = Math.max(0, parseNumberInput(acqPrice.value, 0));
+      setText('acq-price-words', formatKoreanCurrencyWords(price));
+      const res = calculateAcquisitionTax({
+        price,
+        areaType: acqArea.value as HouseAreaType,
+        houseCount: acqHouse.value as HouseCountType,
+        firstTimeReductionMode: acqFirst.value as FirstTimeReductionMode,
+      });
+      setText('acq-res-total', formatWon(res.totalTax));
+      setText('acq-res-eff', `${res.effectiveRatePercent}%`);
+      setText('acq-res-rate', `${res.acqRatePercent}%`);
+      setText('acq-res-raw', formatWon(res.rawAcquisitionTax));
+      setText('acq-res-red', `-${formatWon(res.firstTimeReductionApplied)}`);
+      setText('acq-res-edu', formatWon(res.localEducationTax));
+      setText('acq-res-rural', formatWon(res.ruralSpecialTax));
+      setText('acq-res-final', formatWon(res.totalTax));
+    }
+
+    const gfAmount = document.getElementById('gf-amount') as HTMLInputElement;
+    const gfPrior = document.getElementById('gf-prior') as HTMLInputElement;
+    const gfRelation = document.getElementById('gf-relation') as HTMLSelectElement;
+    const gfMarriage = document.getElementById('gf-marriage') as HTMLInputElement;
+    const gfSkip = document.getElementById('gf-skip') as HTMLInputElement;
+
+    function renderGift() {
+      const giftAmount = Math.max(0, parseNumberInput(gfAmount.value, 0));
+      const priorGifts10Years = Math.max(0, parseNumberInput(gfPrior.value, 0));
+      setText('gf-amount-words', formatKoreanCurrencyWords(giftAmount));
+      setText('gf-prior-words', formatKoreanCurrencyWords(priorGifts10Years));
+
+      const res = calculateGiftTax({
+        giftAmount,
+        priorGifts10Years,
+        relation: gfRelation.value as GiftRelation,
+        marriageChildbirthDeduction: gfMarriage.checked,
+        generationSkipping: gfSkip.checked,
+      });
+
+      setText('gf-res-final', formatWon(res.finalGiftTax));
+      setText('gf-res-base-sub', formatWon(res.taxBase));
+      setText('gf-res-rate', `${res.appliedBracketRatePercent}%`);
+      setText('gf-res-total', formatWon(res.totalGiftAmount));
+      setText('gf-res-ded', `-${formatWon(res.totalDeduction)}`);
+      setText('gf-res-calc', formatWon(res.calculatedTax));
+      setText('gf-res-skip', `+${formatWon(res.generationSkippingSurcharge)}`);
+      setText('gf-res-credit', `-${formatWon(res.filingTaxCredit)}`);
+      setText('gf-res-pay', formatWon(res.finalGiftTax));
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-set-acq]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        acqPrice.value = formatNumber(Number(btn.dataset.setAcq));
+        renderAcq();
+      })
+    );
+    document.querySelectorAll<HTMLButtonElement>('[data-set-gf]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        gfAmount.value = formatNumber(Number(btn.dataset.setGf));
+        renderGift();
+      })
+    );
+
+    [acqPrice, gfAmount, gfPrior].forEach((input) => {
+      input.addEventListener('blur', () => {
+        input.value = formatNumber(Math.max(0, parseNumberInput(input.value, 0)));
+      });
+    });
+
+    [acqPrice, acqHouse, acqArea, acqFirst].forEach((el) => el.addEventListener('input', renderAcq));
+    [gfAmount, gfPrior, gfRelation, gfMarriage, gfSkip].forEach((el) =>
+      el.addEventListener('input', renderGift)
+    );
+    [gfMarriage, gfSkip].forEach((el) => el.addEventListener('change', renderGift));
+
+    renderAcq();
+    renderGift();
+  </script>
+</BaseLayout>

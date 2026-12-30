@@ -1,0 +1,302 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AdSlot from '../components/AdSlot.astro';
+import AffiliateCard from '../components/AffiliateCard.astro';
+import FaqSection from '../components/FaqSection.astro';
+import { calculateBrokerageFee, generateBrokerageTable } from '../lib/calculators/brokerageFee';
+import { formatKoreanCurrencyWords, formatWon } from '../lib/format';
+
+const initial = calculateBrokerageFee({
+  propertyType: 'housing',
+  dealType: 'sale',
+  amount: 500_000_000,
+  monthlyRent: 0,
+  vatOption: 'general_10',
+});
+
+const feeTable = generateBrokerageTable();
+
+const faqs = [
+  {
+    question: '부동산 중개수수료(복비)는 꼭 상한요율 전액을 다 내야 하나요?',
+    answer:
+      '아닙니다. 공인중개사법상 정해진 요율은 "최대 상한요율"입니다. 상한요율 범위 내에서 계약 체결 전에 공인중개사와 협의하여 요율을 낮춰 정할 수 있습니다.',
+  },
+  {
+    question: '월세 중개수수료 계산 시 언제 70을 곱하고 언제 100을 곱하나요?',
+    answer:
+      '원칙적으로 월세 거래금액은 "보증금 + (월세 × 100)"으로 계산합니다. 다만 이 금액이 5,000만 원 미만일 때는 임차인의 부담을 덜기 위해 "보증금 + (월세 × 70)"으로 다시 환산해 적용합니다.',
+  },
+  {
+    question: '복비 부가가치세(VAT 10%)는 무조건 별도로 내야 하나요?',
+    answer:
+      '부동산 중개사무소가 일반과세자인 경우 법정 상한보수와 별도로 10% 부가세가 부과될 수 있습니다. 반면 간이과세자인 경우 10%를 청구할 수 없으며(업종 부가가치율 40% 적용 시 약 4% 수준), 현금영수증 발급을 요청해 연말정산 소득공제를 받을 수 있습니다.',
+  },
+  {
+    question: '주거용 오피스텔의 중개수수료 요율은 아파트와 다른가요?',
+    answer:
+      '전용면적 85㎡ 이하이고 상하수도 시설이 갖춰진 전용 입식 부엌·수세식 화장실 및 목욕시설을 갖춘 주거용 오피스텔은 매매·교환 상한 0.5%, 임대차(전월세) 상한 0.4%가 적용됩니다.',
+  },
+];
+---
+
+<BaseLayout
+  title="부동산 중개수수료(복비) 계산기 — 아파트·주택·오피스텔 매매·전월세"
+  description="공인중개사법 개정 상한요율 반영! 아파트·주택·오피스텔 매매, 전세, 월세(5천만 미만 ×70 환산 포함) 최대 복비와 부가세(VAT)를 즉시 계산하세요."
+  canonicalPath="/brokerage-fee"
+  appSchemaName="부동산 중개수수료(복비) 계산기"
+>
+  <section class="page-hero">
+    <span class="eyebrow">🔑 공인중개사법 시행규칙 상한요율 · 월세 ×70 특례 자동 반영</span>
+    <h1>부동산 중개수수료(복비) 계산기</h1>
+    <p>
+      주택·아파트·오피스텔의 매매, 전세, 월세 금액을 입력하면 법정 최대 중개보수, 상한 한도액, 부가세 포함 총액을 바로 계산합니다.
+    </p>
+  </section>
+
+  <AdSlot slotKey="topBanner" label="복비 계산기 상단 배너" />
+
+  <div class="calc-grid">
+    <section class="card" aria-label="부동산 거래 조건 입력">
+      <h2 class="card-title">거래 조건 입력</h2>
+
+      <div class="field-group">
+        <span class="field-label">매물 유형</span>
+        <div class="segmented" role="group" aria-label="매물 유형">
+          <button type="button" class="segmented-btn active" data-bf-prop="housing">주택·아파트</button>
+          <button type="button" class="segmented-btn" data-bf-prop="officetel">주거용 오피스텔</button>
+          <button type="button" class="segmented-btn" data-bf-prop="commercial">상가·토지</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">거래 유형</span>
+        <div class="segmented" role="group" aria-label="거래 유형">
+          <button type="button" class="segmented-btn active" data-bf-deal="sale">매매·교환</button>
+          <button type="button" class="segmented-btn" data-bf-deal="jeonse">전세</button>
+          <button type="button" class="segmented-btn" data-bf-deal="monthly_rent">월세·반전세</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="bf-amount">
+          <span id="bf-amount-label">매매 가격</span>
+          <span id="bf-amount-words" class="field-hint">{formatKoreanCurrencyWords(500_000_000)}</span>
+        </label>
+        <div class="input-wrap">
+          <input id="bf-amount" type="text" inputmode="numeric" class="text-input has-unit" value="500,000,000" />
+          <span class="input-unit">원</span>
+        </div>
+        <div class="chip-row">
+          <button type="button" class="chip-btn" data-set-bf="100000000">1억</button>
+          <button type="button" class="chip-btn" data-set-bf="300000000">3억</button>
+          <button type="button" class="chip-btn" data-set-bf="500000000">5억</button>
+          <button type="button" class="chip-btn" data-set-bf="800000000">8억</button>
+          <button type="button" class="chip-btn" data-set-bf="1200000000">12억</button>
+        </div>
+      </div>
+
+      <div id="bf-rent-group" class="field-group" style="display:none;">
+        <label class="field-label" for="bf-rent">
+          <span>월세 금액</span>
+          <span id="bf-rent-words" class="field-hint">100만 원</span>
+        </label>
+        <div class="input-wrap">
+          <input id="bf-rent" type="text" inputmode="numeric" class="text-input has-unit" value="1,000,000" />
+          <span class="input-unit">원</span>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="bf-vat">부가가치세 (VAT) 구분</label>
+        <select id="bf-vat" class="select-input">
+          <option value="general_10" selected>일반과세 중개사무소 (부가세 10% 포함)</option>
+          <option value="simplified_4">간이과세 중개사무소 (부가세 4% 기준)</option>
+          <option value="none">부가세 제외 (순수 중개보수만 확인)</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="card calc-result-sticky" aria-label="복비 계산 결과">
+      <div id="bf-70-alert" class="alert alert-info" style="display:none;">
+        ℹ️ 환산보증금이 5,000만 원 미만이어서 임차인 보호 특례(보증금 + 월세×70)가 자동 적용되었습니다.
+      </div>
+
+      <div class="result-hero">
+        <div class="result-hero-label">최대 중개수수료 (부가세 포함 총액)</div>
+        <div id="bf-res-total" class="result-hero-value num">{formatWon(initial.totalWithVat)}</div>
+        <div class="result-hero-sub">
+          법정 상한요율 <strong id="bf-res-rate" class="num">{initial.appliedRatePercent}%</strong> 이내 협의
+        </div>
+      </div>
+
+      <ul class="breakdown-list">
+        <li class="breakdown-item">
+          <span class="breakdown-label">환산 거래금액</span>
+          <span id="bf-res-base" class="breakdown-val num">{formatWon(initial.transactionBase)}</span>
+        </li>
+        <li class="breakdown-item">
+          <span class="breakdown-label">적용 상한요율 / 한도액</span>
+          <span id="bf-res-cap" class="breakdown-val num">{initial.appliedRatePercent}% / 한도 없음</span>
+        </li>
+        <li class="breakdown-item">
+          <span class="breakdown-label">순수 최대 중개보수</span>
+          <span id="bf-res-fee" class="breakdown-val num">{formatWon(initial.maxBrokerageFee)}</span>
+        </li>
+        <li class="breakdown-item">
+          <span class="breakdown-label">부가가치세 (<span id="bf-res-vat-rate">10%</span>)</span>
+          <span id="bf-res-vat" class="breakdown-val num">{formatWon(initial.vatAmount)}</span>
+        </li>
+        <li class="breakdown-item total">
+          <span>부가세 포함 최대 총액</span>
+          <span id="bf-res-final" class="breakdown-val num">{formatWon(initial.totalWithVat)}</span>
+        </li>
+      </ul>
+
+      <div class="action-row">
+        <button type="button" id="btn-copy-bf" class="btn btn-primary">📋 복비 계산 결과 복사</button>
+      </div>
+    </section>
+  </div>
+
+  <AdSlot slotKey="resultBottom" label="복비 계산기 결과 하단 배너" />
+  <AffiliateCard category="real-estate" />
+
+  <section class="section-block" aria-labelledby="bf-table-heading">
+    <h2 id="bf-table-heading" class="section-heading">주택 거래금액별 최대 중개수수료 조견표 (VAT 별도)</h2>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>거래금액</th>
+            <th>매매 상한요율</th>
+            <th>매매 최대 복비</th>
+            <th>전세 상한요율</th>
+            <th>전세 최대 복비</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            feeTable.map((row) => (
+              <tr>
+                <td>{formatKoreanCurrencyWords(row.price)}</td>
+                <td class="num">{row.saleRate}%</td>
+                <td class="num highlight-col">{formatWon(row.saleFee)}</td>
+                <td class="num">{row.jeonseRate}%</td>
+                <td class="num">{formatWon(row.jeonseFee)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <FaqSection items={faqs} />
+
+  <script>
+    import {
+      calculateBrokerageFee,
+      type DealType,
+      type PropertyType,
+      type VatOption,
+    } from '../lib/calculators/brokerageFee';
+    import { formatKoreanCurrencyWords, formatNumber, formatWon, parseNumberInput } from '../lib/format';
+
+    const amountInput = document.getElementById('bf-amount') as HTMLInputElement;
+    const rentInput = document.getElementById('bf-rent') as HTMLInputElement;
+    const rentGroup = document.getElementById('bf-rent-group') as HTMLElement;
+    const vatSelect = document.getElementById('bf-vat') as HTMLSelectElement;
+    const propBtns = document.querySelectorAll<HTMLButtonElement>('[data-bf-prop]');
+    const dealBtns = document.querySelectorAll<HTMLButtonElement>('[data-bf-deal]');
+
+    let propertyType: PropertyType = 'housing';
+    let dealType: DealType = 'sale';
+
+    function setText(id: string, val: string) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    }
+
+    function render() {
+      const amount = Math.max(0, parseNumberInput(amountInput.value, 0));
+      const monthlyRent = Math.max(0, parseNumberInput(rentInput.value, 0));
+
+      setText('bf-amount-label', dealType === 'sale' ? '매매 가격' : '보증금 (전세금)');
+      setText('bf-amount-words', formatKoreanCurrencyWords(amount));
+      setText('bf-rent-words', formatKoreanCurrencyWords(monthlyRent));
+      rentGroup.style.display = dealType === 'monthly_rent' ? 'block' : 'none';
+
+      const res = calculateBrokerageFee({
+        propertyType,
+        dealType,
+        amount,
+        monthlyRent,
+        vatOption: vatSelect.value as VatOption,
+      });
+
+      const alert70 = document.getElementById('bf-70-alert');
+      if (alert70) alert70.style.display = res.used70Multiplier ? 'block' : 'none';
+
+      setText('bf-res-total', formatWon(res.totalWithVat));
+      setText('bf-res-rate', `${res.appliedRatePercent}%`);
+      setText('bf-res-base', formatWon(res.transactionBase));
+      setText(
+        'bf-res-cap',
+        `${res.appliedRatePercent}% / ${res.statutoryCap ? `한도 ${formatWon(res.statutoryCap)}` : '한도 없음'}`
+      );
+      setText('bf-res-fee', formatWon(res.maxBrokerageFee));
+      setText('bf-res-vat-rate', `${res.vatRatePercent}%`);
+      setText('bf-res-vat', formatWon(res.vatAmount));
+      setText('bf-res-final', formatWon(res.totalWithVat));
+    }
+
+    propBtns.forEach((btn) =>
+      btn.addEventListener('click', () => {
+        propertyType = btn.dataset.bfProp as PropertyType;
+        propBtns.forEach((b) => b.classList.toggle('active', b.dataset.bfProp === propertyType));
+        render();
+      })
+    );
+
+    dealBtns.forEach((btn) =>
+      btn.addEventListener('click', () => {
+        dealType = btn.dataset.bfDeal as DealType;
+        dealBtns.forEach((b) => b.classList.toggle('active', b.dataset.bfDeal === dealType));
+        render();
+      })
+    );
+
+    document.querySelectorAll<HTMLButtonElement>('[data-set-bf]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        amountInput.value = formatNumber(Number(btn.dataset.setBf));
+        render();
+      })
+    );
+
+    [amountInput, rentInput].forEach((input) => {
+      input.addEventListener('input', render);
+      input.addEventListener('blur', () => {
+        input.value = formatNumber(Math.max(0, parseNumberInput(input.value, 0)));
+      });
+    });
+    vatSelect.addEventListener('change', render);
+
+    document.getElementById('btn-copy-bf')?.addEventListener('click', async () => {
+      const res = calculateBrokerageFee({
+        propertyType,
+        dealType,
+        amount: parseNumberInput(amountInput.value, 0),
+        monthlyRent: parseNumberInput(rentInput.value, 0),
+        vatOption: vatSelect.value as VatOption,
+      });
+      const text = `[머니툴즈 부동산 복비 계산]\n- 환산 거래금액: ${formatWon(res.transactionBase)}\n- 상한요율: ${res.appliedRatePercent}%\n- 최대 중개보수: ${formatWon(res.maxBrokerageFee)} (VAT 포함 ${formatWon(res.totalWithVat)})`;
+      await navigator.clipboard?.writeText(text);
+      (window as unknown as { showToast?: (m: string) => void }).showToast?.(
+        '복비 계산 결과가 복사되었습니다.'
+      );
+    });
+
+    render();
+  </script>
+</BaseLayout>

@@ -1,0 +1,318 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AdSlot from '../components/AdSlot.astro';
+import AffiliateCard from '../components/AffiliateCard.astro';
+import FaqSection from '../components/FaqSection.astro';
+import {
+  calculateUnemployment,
+  generateUnemploymentTable,
+  INSURED_PERIOD_LABELS,
+  type InsuredPeriodKey,
+} from '../lib/calculators/unemployment';
+import { formatKoreanCurrencyWords, formatWon } from '../lib/format';
+
+const initial = calculateUnemployment({
+  quitYear: 2027,
+  ageGroup: 'under_50',
+  insuredPeriod: '3_to_5y',
+  monthlyAvgSalary: 3_500_000,
+  dailyWorkHours: 8,
+});
+
+const table2027 = generateUnemploymentTable(2027);
+
+const faqs = [
+  {
+    question: '실업급여(구직급여) 2027년과 2026년 기준은 언제 적용되나요?',
+    answer:
+      '실업급여 상·하한액은 고용센터 신청일이 아니라 마지막 회사에서 퇴직한 날(이직일) 기준으로 결정됩니다. 2027년 1월 1일 이후 퇴직자는 2027년 기준(1일 하한 68,480원 / 상한 약 70,568원)을, 2026년 퇴직자는 2026년 기준(하한 66,048원 / 상한 68,100원)을 적용받습니다.',
+  },
+  {
+    question: '자발적 퇴사(개인 사유 퇴사)도 실업급여를 받을 수 있나요?',
+    answer:
+      '원칙적으로 비자발적 퇴사(권고사직, 계약만료, 해고 등)여야 하지만, 임금 체불, 최저임금 미달, 사업장 이전으로 출퇴근 왕복 3시간 이상 소요, 질병·임신·육아로 업무 지속 불가 등 고용보험법상 정당한 이직 사유가 인정되면 자발적 퇴사도 수급이 가능합니다.',
+  },
+  {
+    question: '피보험단위기간 180일은 꼭 6개월을 의미하나요?',
+    answer:
+      '주의해야 합니다! 180일은 달력상 재직일수가 아니라 주휴일 등 유급휴일을 포함한 보수지급 기초일수(통상 주 5일 근무 기준 주 6일 인정)를 합산한 일수입니다. 따라서 주 5일 근무자는 보통 약 7개월 이상 근무해야 180일을 채울 수 있습니다.',
+  },
+  {
+    question: '실업급여를 받을 때 세금(소득세)이나 4대보험이 공제되나요?',
+    answer:
+      '아니요. 구직급여는 비과세 소득이므로 소득세나 지방소득세가 전혀 공제되지 않고 산정된 일액 그대로 계좌로 입금됩니다.',
+  },
+];
+---
+
+<BaseLayout
+  title="2027·2026 실업급여 계산기 — 구직급여 일액·총 수령액·수급일수 조회"
+  description="2027년 최저임금(10,700원) 반영 1일 하한액 68,480원·상한액 연동 기준 및 2026년 기준(66,048원~68,100원) 실업급여 총 예상 수령액을 3초 만에 계산하세요."
+  canonicalPath="/unemployment"
+  appSchemaName="2027·2026 실업급여 모의계산기"
+>
+  <section class="page-hero">
+    <span class="eyebrow">💼 2027 퇴직자 1일 하한 68,480원 · 비과세 실수령</span>
+    <h1>2027 · 2026 실업급여(구직급여) 계산기</h1>
+    <p>
+      퇴직 연도, 연령, 고용보험 가입기간과 퇴직 전 3개월 평균 월급을 입력하면 1일 구직급여액, 소정급여일수(120~270일), 예상 총 수령액을 바로 계산합니다.
+    </p>
+  </section>
+
+  <AdSlot slotKey="topBanner" label="실업급여 계산기 상단 배너" />
+
+  <div class="calc-grid">
+    <section class="card" aria-label="실업급여 조건 입력">
+      <h2 class="card-title">퇴직 조건 입력</h2>
+
+      <div class="field-group">
+        <span class="field-label">퇴직 연도 (이직일 기준)</span>
+        <div class="segmented" role="group" aria-label="퇴직 연도">
+          <button type="button" class="segmented-btn active" data-ue-year="2027">2027년 퇴직</button>
+          <button type="button" class="segmented-btn" data-ue-year="2026">2026년 퇴직</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">퇴직 당시 연령 / 장애인 여부</span>
+        <div class="segmented" role="group" aria-label="연령 구분">
+          <button type="button" class="segmented-btn active" data-ue-age="under_50">만 50세 미만</button>
+          <button type="button" class="segmented-btn" data-ue-age="50_or_disabled">만 50세 이상 · 장애인</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="ue-period">고용보험 총 가입기간</label>
+        <select id="ue-period" class="select-input">
+          {(Object.keys(INSURED_PERIOD_LABELS) as InsuredPeriodKey[]).map((key) => (
+            <option value={key} selected={key === '3_to_5y'}>
+              {INSURED_PERIOD_LABELS[key]}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="ue-salary">
+          <span>퇴직 전 3개월 월 평균 세전 급여</span>
+          <span id="ue-salary-words" class="field-hint">{formatKoreanCurrencyWords(3_500_000)}</span>
+        </label>
+        <div class="input-wrap">
+          <input id="ue-salary" type="text" inputmode="numeric" class="text-input has-unit" value="3,500,000" />
+          <span class="input-unit">원</span>
+        </div>
+        <div class="chip-row">
+          <button type="button" class="chip-btn" data-set-ue="2300000">230만</button>
+          <button type="button" class="chip-btn" data-set-ue="3000000">300만</button>
+          <button type="button" class="chip-btn" data-set-ue="3500000">350만</button>
+          <button type="button" class="chip-btn" data-set-ue="4500000">450만</button>
+          <button type="button" class="chip-btn" data-set-ue="6000000">600만</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="ue-hours">1일 소정근로시간 (단시간 근로자는 비례 하한 적용)</label>
+        <select id="ue-hours" class="select-input">
+          <option value="8" selected>8시간 (풀타임 기본)</option>
+          <option value="7">7시간</option>
+          <option value="6">6시간</option>
+          <option value="5">5시간</option>
+          <option value="4">4시간</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="card calc-result-sticky" aria-label="실업급여 계산 결과">
+      <div class="result-hero">
+        <div class="result-hero-label">예상 총 실업급여 수령액 (비과세 · <span id="ue-res-days-hero">{initial.benefitDays}</span>일)</div>
+        <div id="ue-res-total" class="result-hero-value num">{formatWon(initial.totalBenefit)}</div>
+        <div class="result-hero-sub">
+          월 환산(30일 기준) <strong id="ue-res-monthly" class="num">{formatWon(initial.monthlyEstimate30Days)}</strong>
+        </div>
+      </div>
+
+      <div id="ue-bound-alert" class="alert alert-info">
+        상한액이 적용되어 1일 {formatWon(initial.dailyBenefit)}으로 산정되었습니다.
+      </div>
+
+      <ul class="breakdown-list">
+        <li class="breakdown-item">
+          <span class="breakdown-label">1일 구직급여 지급액</span>
+          <span id="ue-res-daily" class="breakdown-val plus num">{formatWon(initial.dailyBenefit)}</span>
+        </li>
+        <li class="breakdown-item">
+          <span class="breakdown-label">소정급여일수 (총 수급기간)</span>
+          <span id="ue-res-days" class="breakdown-val num">{initial.benefitDays}일 (약 {(initial.benefitDays / 30).toFixed(0)}개월)</span>
+        </li>
+        <li class="breakdown-item">
+          <span class="breakdown-label">1일 평균임금의 60% (원산출액)</span>
+          <span id="ue-res-raw" class="breakdown-val num">{formatWon(initial.rawDailyBenefit)}</span>
+        </li>
+        <li class="breakdown-item">
+          <span class="breakdown-label">적용 하한액 ~ 상한액</span>
+          <span id="ue-res-range" class="breakdown-val num">
+            {formatWon(initial.adjustedDailyMin)} ~ {formatWon(initial.dailyMax)}
+          </span>
+        </li>
+        <li class="breakdown-item total">
+          <span>예상 총 수령액 합계</span>
+          <span id="ue-res-final" class="breakdown-val num">{formatWon(initial.totalBenefit)}</span>
+        </li>
+      </ul>
+
+      <div class="action-row">
+        <button type="button" id="btn-copy-ue" class="btn btn-primary">📋 실업급여 결과 복사</button>
+      </div>
+    </section>
+  </div>
+
+  <AdSlot slotKey="resultBottom" label="실업급여 계산기 결과 하단 배너" />
+  <AffiliateCard category="welfare" />
+
+  <section class="section-block" aria-labelledby="ue-table-heading">
+    <h2 id="ue-table-heading" class="section-heading">고용보험 가입기간·연령별 소정급여일수 및 최대 수령액 표 (2027 기준)</h2>
+    <p class="section-sub">2027년 1일 상한액(약 70,568원) 적용 시 수급기간별 예상 총액입니다.</p>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>고용보험 가입기간</th>
+            <th>만 50세 미만 일수</th>
+            <th>만 50세 미만 최대 총액</th>
+            <th>만 50세 이상·장애인 일수</th>
+            <th>만 50세 이상 최대 총액</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            table2027.map((row) => (
+              <tr>
+                <td>{row.periodLabel}</td>
+                <td class="num">{row.daysUnder50}일</td>
+                <td class="num highlight-col">{formatWon(row.totalMaxUnder50)}</td>
+                <td class="num">{row.daysOver50}일</td>
+                <td class="num">{formatWon(row.totalMaxOver50)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section-block">
+    <article class="guide-card">
+      <h2>실업급여 수급 자격 3가지와 신청 기한 주의사항</h2>
+      <ul>
+        <li><strong>가입 기간 요건</strong>: 이직일 이전 18개월(초단시간 근로자는 24개월) 동안 고용보험 피보험단위기간이 통산 <strong>180일 이상</strong>이어야 합니다.</li>
+        <li><strong>퇴사 사유 요건</strong>: 비자발적 이직(권고사직, 해고, 계약기간 만료, 정년 등)이거나 정당한 자발적 이직 사유가 인정되어야 합니다.</li>
+        <li><strong>신청 기한 (12개월)</strong>: 실업급여는 퇴직 다음 날로부터 <strong>12개월</strong>이 지나면 남은 급여일수가 있어도 지급이 종료되므로 퇴직 직후 고용24(구 워크넷) 구직등록 및 수급자격 신청을 서두르는 것이 유리합니다.</li>
+      </ul>
+    </article>
+  </section>
+
+  <FaqSection items={faqs} />
+
+  <script>
+    import {
+      calculateUnemployment,
+      type InsuredPeriodKey,
+      type UnemploymentAgeGroup,
+    } from '../lib/calculators/unemployment';
+    import type { TaxYear } from '../lib/calculators/salary';
+    import { formatKoreanCurrencyWords, formatNumber, formatWon, parseNumberInput } from '../lib/format';
+
+    const salaryInput = document.getElementById('ue-salary') as HTMLInputElement;
+    const periodSelect = document.getElementById('ue-period') as HTMLSelectElement;
+    const hoursSelect = document.getElementById('ue-hours') as HTMLSelectElement;
+    const yearBtns = document.querySelectorAll<HTMLButtonElement>('[data-ue-year]');
+    const ageBtns = document.querySelectorAll<HTMLButtonElement>('[data-ue-age]');
+
+    let quitYear: TaxYear = 2027;
+    let ageGroup: UnemploymentAgeGroup = 'under_50';
+
+    function setText(id: string, val: string) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    }
+
+    function render() {
+      const monthlyAvgSalary = Math.max(0, parseNumberInput(salaryInput.value, 0));
+      setText('ue-salary-words', formatKoreanCurrencyWords(monthlyAvgSalary));
+
+      const res = calculateUnemployment({
+        quitYear,
+        ageGroup,
+        insuredPeriod: periodSelect.value as InsuredPeriodKey,
+        monthlyAvgSalary,
+        dailyWorkHours: Number(hoursSelect.value) || 8,
+      });
+
+      setText('ue-res-days-hero', String(res.benefitDays));
+      setText('ue-res-total', formatWon(res.totalBenefit));
+      setText('ue-res-monthly', formatWon(res.monthlyEstimate30Days));
+      setText('ue-res-daily', formatWon(res.dailyBenefit));
+      setText('ue-res-days', `${res.benefitDays}일 (약 ${Math.round(res.benefitDays / 30)}개월)`);
+      setText('ue-res-raw', formatWon(res.rawDailyBenefit));
+      setText('ue-res-range', `${formatWon(res.adjustedDailyMin)} ~ ${formatWon(res.dailyMax)}`);
+      setText('ue-res-final', formatWon(res.totalBenefit));
+
+      const boundEl = document.getElementById('ue-bound-alert');
+      if (boundEl) {
+        if (res.appliedBound === 'max') {
+          boundEl.textContent = `ℹ️ ${quitYear}년 1일 상한액(${formatWon(res.dailyMax)})이 적용되었습니다.`;
+        } else if (res.appliedBound === 'min') {
+          boundEl.textContent = `ℹ️ 평균임금의 60%보다 법정 하한액이 높아 1일 하한액(${formatWon(res.adjustedDailyMin)})으로 보전됩니다.`;
+        } else {
+          boundEl.textContent = `ℹ️ 평균임금의 60%인 1일 ${formatWon(res.dailyBenefit)}이 그대로 적용됩니다.`;
+        }
+      }
+    }
+
+    yearBtns.forEach((btn) =>
+      btn.addEventListener('click', () => {
+        quitYear = Number(btn.dataset.ueYear) === 2026 ? 2026 : 2027;
+        yearBtns.forEach((b) => b.classList.toggle('active', Number(b.dataset.ueYear) === quitYear));
+        render();
+      })
+    );
+
+    ageBtns.forEach((btn) =>
+      btn.addEventListener('click', () => {
+        ageGroup = btn.dataset.ueAge === '50_or_disabled' ? '50_or_disabled' : 'under_50';
+        ageBtns.forEach((b) => b.classList.toggle('active', b.dataset.ueAge === ageGroup));
+        render();
+      })
+    );
+
+    document.querySelectorAll<HTMLButtonElement>('[data-set-ue]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        salaryInput.value = formatNumber(Number(btn.dataset.setUe));
+        render();
+      })
+    );
+
+    salaryInput.addEventListener('input', render);
+    salaryInput.addEventListener('blur', () => {
+      salaryInput.value = formatNumber(Math.max(0, parseNumberInput(salaryInput.value, 0)));
+    });
+    [periodSelect, hoursSelect].forEach((el) => el.addEventListener('change', render));
+
+    document.getElementById('btn-copy-ue')?.addEventListener('click', async () => {
+      const res = calculateUnemployment({
+        quitYear,
+        ageGroup,
+        insuredPeriod: periodSelect.value as InsuredPeriodKey,
+        monthlyAvgSalary: parseNumberInput(salaryInput.value, 0),
+        dailyWorkHours: Number(hoursSelect.value) || 8,
+      });
+      const text = `[머니툴즈 ${quitYear}년 실업급여 계산]\n- 1일 구직급여: ${formatWon(res.dailyBenefit)}\n- 수급기간: ${res.benefitDays}일\n- 월 예상(30일): ${formatWon(res.monthlyEstimate30Days)}\n- 총 예상 수령액: ${formatWon(res.totalBenefit)}`;
+      await navigator.clipboard?.writeText(text);
+      (window as unknown as { showToast?: (m: string) => void }).showToast?.(
+        '실업급여 계산 결과가 복사되었습니다.'
+      );
+    });
+
+    render();
+  </script>
+</BaseLayout>

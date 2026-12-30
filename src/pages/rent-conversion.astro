@@ -1,0 +1,473 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AdSlot from '../components/AdSlot.astro';
+import AffiliateCard from '../components/AffiliateCard.astro';
+import FaqSection from '../components/FaqSection.astro';
+import {
+  calculateActualConversionRate,
+  convertDepositToRent,
+  convertRentToDeposit,
+} from '../lib/calculators/rentConversion';
+import { formatKoreanCurrencyWords, formatPercent, formatWon } from '../lib/format';
+
+const initialD2R = convertDepositToRent({
+  currentDeposit: 300_000_000,
+  newDeposit: 180_000_000,
+  currentMonthlyRent: 0,
+  conversionRatePercent: 5.0,
+  bokBaseRatePercent: 3.0,
+});
+
+const initialR2D = convertRentToDeposit({
+  currentDeposit: 100_000_000,
+  currentMonthlyRent: 800_000,
+  targetMonthlyRent: 300_000,
+  conversionRatePercent: 5.0,
+});
+
+const initialActual = calculateActualConversionRate({
+  beforeDeposit: 300_000_000,
+  beforeRent: 0,
+  afterDeposit: 200_000_000,
+  afterRent: 500_000,
+  bokBaseRatePercent: 3.0,
+});
+
+const sampleRates = [4.0, 4.5, 5.0, 5.5, 6.0];
+const sampleTable = sampleRates.map((rate) => ({
+  rate,
+  per50M: Math.round((50_000_000 * (rate / 100)) / 12),
+  per100M: Math.round((100_000_000 * (rate / 100)) / 12),
+  per200M: Math.round((200_000_000 * (rate / 100)) / 12),
+}));
+
+const faqs = [
+  {
+    question: '법정 전월세 전환율 상한은 어떻게 계산하나요?',
+    answer:
+      '주택임대차보호법 제7조의2에 따라 법정 전월세 전환율 상한은 "한국은행 기준금리 + 2.0%"와 "연 10%" 중 낮은 비율입니다. 예를 들어 기준금리가 3.0%라면 법정 최고 전환율은 연 5.0%이며, 보증금 1억 원을 월세로 바꿀 때 월 최대 416,667원까지만 요구할 수 있습니다.',
+  },
+  {
+    question: '신규 임대차 계약에도 법정 전월세 전환율이 강제되나요?',
+    answer:
+      '아니요. 법정 전월세 전환율 상한은 기존 계약 기간 중 전세를 월세로 바꾸거나 계약갱신청구권을 행사해 재계약할 때 강제됩니다. 아예 새로운 집주인과 맺는 신규 계약은 시세에 따라 당사자 합의로 정할 수 있습니다.',
+  },
+  {
+    question: '전세대출 금리와 전월세 전환율을 비교하면 무엇이 유리한가요?',
+    answer:
+      '보통 집주인이 제시하는 전월세 전환율(예: 5.5~6.0%)보다 내가 받을 수 있는 전세대출 금리(예: 3.8~4.5%)가 낮다면, 월세를 높이는 것보다 대출을 받아 보증금을 높이는(반전세·전세) 쪽이 매달 나가는 주거비가 더 저렴합니다.',
+  },
+  {
+    question: '보증금 1,000만 원당 월세 얼마가 적정한가요?',
+    answer:
+      '전환율 5.0% 기준 보증금 1,000만 원당 월 약 41,667원(1억 원당 약 41만 7천 원)입니다. 전환율 6.0%라면 1,000만 원당 월 5만 원(1억 원당 50만 원) 수준입니다.',
+  },
+];
+---
+
+<BaseLayout
+  title="전월세 전환율 계산기 · 전세→월세 / 월세→보증금 / 법정 상한 판독"
+  description="주택임대차보호법 법정 전월세 전환율(한국은행 기준금리+2.0%) 초과 여부를 자동 판독하고, 전세→월세 전환, 월세→보증금 증액, 집주인 제시 조건의 실제 전환율을 즉시 역산하세요."
+  canonicalPath="/rent-conversion"
+  appSchemaName="전월세 전환율 및 적정 월세 계산기"
+>
+  <section class="page-hero">
+    <span class="eyebrow">🏠 주택임대차보호법 제7조의2 · 법정 상한 자동 판독</span>
+    <h1>전월세 전환율 · 적정 월세 계산기</h1>
+    <p>
+      전세를 월세·반전세로 바꾸거나 재계약 시 집주인이 제시한 월세가 법정 전월세 전환율(기준금리 + 2.0%)을 넘지 않는지 3초 만에 확인해 보세요.
+    </p>
+  </section>
+
+  <AdSlot slotKey="topBanner" label="전월세 전환율 계산기 상단 배너" />
+
+  <div class="segmented" role="tablist" aria-label="전월세 전환 모드" style="margin-bottom: 22px;">
+    <button type="button" role="tab" class="segmented-btn active" data-rc-tab="d2r">
+      전세·보증금 → 월세 전환
+    </button>
+    <button type="button" role="tab" class="segmented-btn" data-rc-tab="r2d">
+      월세 → 보증금 증액
+    </button>
+    <button type="button" role="tab" class="segmented-btn" data-rc-tab="rate">
+      집주인 제시 전환율 역산
+    </button>
+  </div>
+
+  <!-- TAB 1: Deposit to Rent -->
+  <section id="rc-panel-d2r" class="rc-panel">
+    <div class="calc-grid">
+      <div class="card">
+        <h2 class="card-title">보증금 감액 → 월세 전환 입력</h2>
+
+        <div class="field-group">
+          <label class="field-label" for="rc-cur-dep">
+            <span>기존 보증금 (전세금)</span>
+            <span id="rc-cur-dep-words" class="field-hint">{formatKoreanCurrencyWords(300_000_000)}</span>
+          </label>
+          <div class="input-wrap">
+            <input id="rc-cur-dep" type="text" inputmode="numeric" class="text-input has-unit" value="300,000,000" />
+            <span class="input-unit">원</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="rc-new-dep">
+            <span>변경 후 보증금</span>
+            <span id="rc-new-dep-words" class="field-hint">{formatKoreanCurrencyWords(180_000_000)}</span>
+          </label>
+          <div class="input-wrap">
+            <input id="rc-new-dep" type="text" inputmode="numeric" class="text-input has-unit" value="180,000,000" />
+            <span class="input-unit">원</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="rc-cur-rent">
+            <span>기존 월세 (순수 전세면 0원)</span>
+            <span id="rc-cur-rent-words" class="field-hint">0원</span>
+          </label>
+          <div class="input-wrap">
+            <input id="rc-cur-rent" type="text" inputmode="numeric" class="text-input has-unit" value="0" />
+            <span class="input-unit">원</span>
+          </div>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field-group">
+            <label class="field-label" for="rc-rate">적용 전환율 (%)</label>
+            <div class="input-wrap">
+              <input id="rc-rate" type="number" step="0.1" min="0" max="20" class="text-input has-unit" value="5.0" />
+              <span class="input-unit">%</span>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="rc-bok">한국은행 기준금리 (%)</label>
+            <div class="input-wrap">
+              <input id="rc-bok" type="number" step="0.25" min="0" max="10" class="text-input has-unit" value="3.0" />
+              <span class="input-unit">%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div id="rc-d2r-alert" class="alert alert-danger" style="display:none;"></div>
+
+        <div class="result-hero">
+          <div class="result-hero-label">변경 후 예상 월세</div>
+          <div id="rc-d2r-rent" class="result-hero-value num">{formatWon(initialD2R.newMonthlyRent)}</div>
+          <div class="result-hero-sub">
+            법정 상한(<span id="rc-d2r-cap">{initialD2R.legalCapPercent}%</span>) 기준 월세{' '}
+            <strong id="rc-d2r-legal" class="num">{formatWon(initialD2R.legalMaxMonthlyRent)}</strong>
+          </div>
+        </div>
+
+        <ul class="breakdown-list">
+          <li class="breakdown-item">
+            <span class="breakdown-label">월세로 전환되는 보증금 차액</span>
+            <span id="rc-d2r-diff-dep" class="breakdown-val num">{formatWon(initialD2R.depositReduction)}</span>
+          </li>
+          <li class="breakdown-item">
+            <span class="breakdown-label">추가되는 월세</span>
+            <span id="rc-d2r-added" class="breakdown-val plus num">+{formatWon(initialD2R.addedMonthlyRent)}</span>
+          </li>
+          <li class="breakdown-item total">
+            <span>최종 월세 합계</span>
+            <span id="rc-d2r-final" class="breakdown-val num">{formatWon(initialD2R.newMonthlyRent)}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: Rent to Deposit -->
+  <section id="rc-panel-r2d" class="rc-panel" style="display:none;">
+    <div class="calc-grid">
+      <div class="card">
+        <h2 class="card-title">월세 줄이기 → 필요 보증금 계산</h2>
+
+        <div class="field-group">
+          <label class="field-label" for="r2d-cur-dep">
+            <span>현재 보증금</span>
+            <span id="r2d-cur-dep-words" class="field-hint">{formatKoreanCurrencyWords(100_000_000)}</span>
+          </label>
+          <div class="input-wrap">
+            <input id="r2d-cur-dep" type="text" inputmode="numeric" class="text-input has-unit" value="100,000,000" />
+            <span class="input-unit">원</span>
+          </div>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field-group">
+            <label class="field-label" for="r2d-cur-rent">현재 월세</label>
+            <div class="input-wrap">
+              <input id="r2d-cur-rent" type="text" inputmode="numeric" class="text-input has-unit" value="800,000" />
+              <span class="input-unit">원</span>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="r2d-target-rent">목표 월세</label>
+            <div class="input-wrap">
+              <input id="r2d-target-rent" type="text" inputmode="numeric" class="text-input has-unit" value="300,000" />
+              <span class="input-unit">원</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="r2d-rate">적용 전환율 (%)</label>
+          <div class="input-wrap">
+            <input id="r2d-rate" type="number" step="0.1" min="0.5" max="20" class="text-input has-unit" value="5.0" />
+            <span class="input-unit">%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="result-hero emerald">
+          <div class="result-hero-label">추가로 필요한 보증금</div>
+          <div id="r2d-res-add" class="result-hero-value num">{formatWon(initialR2D.requiredAdditionalDeposit)}</div>
+          <div class="result-hero-sub">
+            증액 후 총 보증금 <strong id="r2d-res-total" class="num">{formatWon(initialR2D.newTotalDeposit)}</strong>
+          </div>
+        </div>
+
+        <ul class="breakdown-list">
+          <li class="breakdown-item">
+            <span class="breakdown-label">매달 줄어드는 월세</span>
+            <span id="r2d-res-save" class="breakdown-val plus num">-{formatWon(initialR2D.monthlyRentReduction)}</span>
+          </li>
+          <li class="breakdown-item total">
+            <span>변경 후 최종 보증금</span>
+            <span id="r2d-res-final" class="breakdown-val num">{formatWon(initialR2D.newTotalDeposit)}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: Reverse Rate Check -->
+  <section id="rc-panel-rate" class="rc-panel" style="display:none;">
+    <div class="calc-grid">
+      <div class="card">
+        <h2 class="card-title">집주인 제시 조건의 실제 전환율 역산</h2>
+        <div class="field-row-2">
+          <div class="field-group">
+            <label class="field-label" for="act-b-dep">변경 전 보증금</label>
+            <div class="input-wrap">
+              <input id="act-b-dep" type="text" inputmode="numeric" class="text-input has-unit" value="300,000,000" />
+              <span class="input-unit">원</span>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="act-b-rent">변경 전 월세</label>
+            <div class="input-wrap">
+              <input id="act-b-rent" type="text" inputmode="numeric" class="text-input has-unit" value="0" />
+              <span class="input-unit">원</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field-group">
+            <label class="field-label" for="act-a-dep">변경 후 보증금</label>
+            <div class="input-wrap">
+              <input id="act-a-dep" type="text" inputmode="numeric" class="text-input has-unit" value="200,000,000" />
+              <span class="input-unit">원</span>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="act-a-rent">변경 후 월세</label>
+            <div class="input-wrap">
+              <input id="act-a-rent" type="text" inputmode="numeric" class="text-input has-unit" value="500,000" />
+              <span class="input-unit">원</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div id="act-alert" class="alert alert-danger">
+          ⚠️ 법정 전환율 상한({initialActual.legalCapPercent}%)을 초과하는 조건입니다! (재계약·계약갱신 시 초과분 거절 가능)
+        </div>
+        <div class="result-hero">
+          <div class="result-hero-label">실제 적용된 전월세 전환율</div>
+          <div id="act-res-rate" class="result-hero-value num">{formatPercent(initialActual.actualRatePercent, 2)}</div>
+          <div class="result-hero-sub">
+            법정 전환율 상한 기준 <strong id="act-res-cap" class="num">{formatPercent(initialActual.legalCapPercent, 2)}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <AdSlot slotKey="resultBottom" label="전월세 전환율 계산기 결과 하단 배너" />
+  <AffiliateCard category="real-estate" />
+
+  <section class="section-block" aria-labelledby="rc-table-heading">
+    <h2 id="rc-table-heading" class="section-heading">전환율별 보증금 감액 금액당 적정 월세 조견표</h2>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>전월세 전환율</th>
+            <th>보증금 5,000만 원당 월세</th>
+            <th>보증금 1억 원당 월세</th>
+            <th>보증금 2억 원당 월세</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            sampleTable.map((row) => (
+              <tr>
+                <td>연 {row.rate.toFixed(1)}%</td>
+                <td class="num">{formatWon(row.per50M)}</td>
+                <td class="num highlight-col">{formatWon(row.per100M)}</td>
+                <td class="num">{formatWon(row.per200M)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <FaqSection items={faqs} />
+
+  <script>
+    import {
+      calculateActualConversionRate,
+      convertDepositToRent,
+      convertRentToDeposit,
+    } from '../lib/calculators/rentConversion';
+    import { formatKoreanCurrencyWords, formatNumber, formatPercent, formatWon, parseNumberInput } from '../lib/format';
+
+    function setText(id: string, val: string) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    }
+
+    const tabs = document.querySelectorAll<HTMLButtonElement>('[data-rc-tab]');
+    const panels: Record<string, HTMLElement | null> = {
+      d2r: document.getElementById('rc-panel-d2r'),
+      r2d: document.getElementById('rc-panel-r2d'),
+      rate: document.getElementById('rc-panel-rate'),
+    };
+    tabs.forEach((tab) =>
+      tab.addEventListener('click', () => {
+        const key = tab.dataset.rcTab || 'd2r';
+        tabs.forEach((t) => t.classList.toggle('active', t.dataset.rcTab === key));
+        Object.entries(panels).forEach(([k, el]) => {
+          if (el) el.style.display = k === key ? 'block' : 'none';
+        });
+      })
+    );
+
+    const curDep = document.getElementById('rc-cur-dep') as HTMLInputElement;
+    const newDep = document.getElementById('rc-new-dep') as HTMLInputElement;
+    const curRent = document.getElementById('rc-cur-rent') as HTMLInputElement;
+    const rateIn = document.getElementById('rc-rate') as HTMLInputElement;
+    const bokIn = document.getElementById('rc-bok') as HTMLInputElement;
+
+    function renderD2R() {
+      const cDep = parseNumberInput(curDep.value, 0);
+      const nDep = parseNumberInput(newDep.value, 0);
+      const cRent = parseNumberInput(curRent.value, 0);
+      setText('rc-cur-dep-words', formatKoreanCurrencyWords(cDep));
+      setText('rc-new-dep-words', formatKoreanCurrencyWords(nDep));
+      setText('rc-cur-rent-words', formatKoreanCurrencyWords(cRent));
+
+      const res = convertDepositToRent({
+        currentDeposit: cDep,
+        newDeposit: nDep,
+        currentMonthlyRent: cRent,
+        conversionRatePercent: Number(rateIn.value) || 0,
+        bokBaseRatePercent: Number(bokIn.value) || 3.0,
+      });
+
+      setText('rc-d2r-rent', formatWon(res.newMonthlyRent));
+      setText('rc-d2r-cap', `${res.legalCapPercent}%`);
+      setText('rc-d2r-legal', formatWon(res.legalMaxMonthlyRent));
+      setText('rc-d2r-diff-dep', formatWon(res.depositReduction));
+      setText('rc-d2r-added', `+${formatWon(res.addedMonthlyRent)}`);
+      setText('rc-d2r-final', formatWon(res.newMonthlyRent));
+
+      const alertEl = document.getElementById('rc-d2r-alert');
+      if (alertEl) {
+        if (res.exceedsLegalCap) {
+          alertEl.style.display = 'block';
+          alertEl.textContent = `⚠️ 법정 전환율 상한(${res.legalCapPercent}%)을 초과하여 월 ${formatWon(res.monthlyDiffFromLegalCap)} 더 높게 산정되었습니다.`;
+        } else {
+          alertEl.style.display = 'none';
+        }
+      }
+    }
+
+    const r2dCurDep = document.getElementById('r2d-cur-dep') as HTMLInputElement;
+    const r2dCurRent = document.getElementById('r2d-cur-rent') as HTMLInputElement;
+    const r2dTargetRent = document.getElementById('r2d-target-rent') as HTMLInputElement;
+    const r2dRate = document.getElementById('r2d-rate') as HTMLInputElement;
+
+    function renderR2D() {
+      const cDep = parseNumberInput(r2dCurDep.value, 0);
+      setText('r2d-cur-dep-words', formatKoreanCurrencyWords(cDep));
+      const res = convertRentToDeposit({
+        currentDeposit: cDep,
+        currentMonthlyRent: parseNumberInput(r2dCurRent.value, 0),
+        targetMonthlyRent: parseNumberInput(r2dTargetRent.value, 0),
+        conversionRatePercent: Number(r2dRate.value) || 5.0,
+      });
+      setText('r2d-res-add', formatWon(res.requiredAdditionalDeposit));
+      setText('r2d-res-total', formatWon(res.newTotalDeposit));
+      setText('r2d-res-save', `-${formatWon(res.monthlyRentReduction)}`);
+      setText('r2d-res-final', formatWon(res.newTotalDeposit));
+    }
+
+    const actBDep = document.getElementById('act-b-dep') as HTMLInputElement;
+    const actBRent = document.getElementById('act-b-rent') as HTMLInputElement;
+    const actADep = document.getElementById('act-a-dep') as HTMLInputElement;
+    const actARent = document.getElementById('act-a-rent') as HTMLInputElement;
+
+    function renderActual() {
+      const res = calculateActualConversionRate({
+        beforeDeposit: parseNumberInput(actBDep.value, 0),
+        beforeRent: parseNumberInput(actBRent.value, 0),
+        afterDeposit: parseNumberInput(actADep.value, 0),
+        afterRent: parseNumberInput(actARent.value, 0),
+        bokBaseRatePercent: Number(bokIn.value) || 3.0,
+      });
+      setText('act-res-rate', res.isValid ? formatPercent(res.actualRatePercent, 2) : '-');
+      setText('act-res-cap', formatPercent(res.legalCapPercent, 2));
+      const alertEl = document.getElementById('act-alert');
+      if (alertEl) {
+        if (!res.isValid) {
+          alertEl.className = 'alert alert-warning';
+          alertEl.textContent = '변경 전후 보증금이 같아 전환율을 산출할 수 없습니다.';
+        } else if (res.exceedsLegalCap) {
+          alertEl.className = 'alert alert-danger';
+          alertEl.textContent = `⚠️ 법정 전환율 상한(${res.legalCapPercent}%)을 초과하는 조건입니다! (재계약·계약갱신 시 초과분 거절 가능)`;
+        } else {
+          alertEl.className = 'alert alert-success';
+          alertEl.textContent = `✅ 법정 전환율 상한(${res.legalCapPercent}%) 이내의 적정 조건입니다.`;
+        }
+      }
+    }
+
+    [curDep, newDep, curRent, r2dCurDep, r2dCurRent, r2dTargetRent, actBDep, actBRent, actADep, actARent].forEach(
+      (input) => {
+        input.addEventListener('blur', () => {
+          input.value = formatNumber(Math.max(0, parseNumberInput(input.value, 0)));
+        });
+      }
+    );
+    [curDep, newDep, curRent, rateIn, bokIn].forEach((el) => el.addEventListener('input', () => { renderD2R(); renderActual(); }));
+    [r2dCurDep, r2dCurRent, r2dTargetRent, r2dRate].forEach((el) => el.addEventListener('input', renderR2D));
+    [actBDep, actBRent, actADep, actARent].forEach((el) => el.addEventListener('input', renderActual));
+
+    renderD2R();
+    renderR2D();
+    renderActual();
+  </script>
+</BaseLayout>

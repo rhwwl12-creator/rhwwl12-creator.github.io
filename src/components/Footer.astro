@@ -9,11 +9,11 @@ const year = new Date().getFullYear();
     <div class="footer-top">
       <div class="footer-links">
         <a href="/">홈</a>
-        <a href="/salary">연봉 실수령액</a>
-        <a href="/minimum-wage">최저임금·주휴수당</a>
-        <a href="/freelancer-tax">프리랜서 3.3%</a>
-        <a href="/severance">퇴직금</a>
-        <a href="/finance">대출·적금·복리</a>
+        {
+          SITE_CONFIG.navItems.map((item) => (
+            <a href={item.href}>{item.shortLabel}</a>
+          ))
+        }
         <a href="/about">서비스 소개</a>
         <a href="/privacy">개인정보처리방침</a>
         <a href="/terms">이용약관</a>
@@ -30,8 +30,8 @@ const year = new Date().getFullYear();
     </div>
 
     <p class="footer-disclaimer">
-      © {year} {SITE_CONFIG.siteName} ({SITE_CONFIG.siteNameEn}). 모든 계산은 사용자의 브라우저 내에서 100% 처리되며 입력된 급여·금융 정보는 서버로 전송되거나 저장되지 않습니다.<br />
-      본 사이트의 계산 결과는 2026·2027년 고용노동부·보건복지부·국세청 고시 요율 및 산식을 바탕으로 한 참고용 추정치이며, 법적 효력이나 세무·노무 자문을 대체하지 않습니다.
+      © {year} {SITE_CONFIG.siteName} ({SITE_CONFIG.siteNameEn}). 모든 계산은 사용자의 브라우저 내에서 100% 처리되며 입력된 급여·금융·부동산 정보는 서버로 전송되거나 저장되지 않습니다.<br />
+      본 사이트의 계산 결과는 2026·2027년 고용노동부·보건복지부·국세청·국토교통부 고시 요율 및 산식을 바탕으로 한 참고용 추정치이며, 법적 효력이나 세무·노무 자문을 대체하지 않습니다.
     </p>
   </div>
 </footer>

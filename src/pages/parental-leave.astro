@@ -1,0 +1,264 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AdSlot from '../components/AdSlot.astro';
+import AffiliateCard from '../components/AffiliateCard.astro';
+import FaqSection from '../components/FaqSection.astro';
+import { calculateParentalLeave } from '../lib/calculators/parentalLeave';
+import { formatKoreanCurrencyWords, formatWon } from '../lib/format';
+
+const initialGeneral = calculateParentalLeave({
+  monthlyOrdinaryWage: 3_500_000,
+  months: 12,
+  scheme: 'general',
+});
+const sample66 = calculateParentalLeave({
+  monthlyOrdinaryWage: 4_500_000,
+  months: 12,
+  scheme: 'parent_6_plus_6',
+});
+
+const faqs = [
+  {
+    question: '사후지급금(25% 유보)은 정말 완전히 폐지되었나요?',
+    answer:
+      '네! 기존에는 육아휴직 급여의 25%를 복직 후 6개월 이상 근무해야 돌려주었으나, 사후지급금 제도가 전면 폐지되어 이제는 육아휴직 기간 중 매달 신청한 급여 100% 전액을 곧바로 수령합니다.',
+  },
+  {
+    question: '일반 육아휴직으로 12개월을 쓰면 최대 얼마를 받나요?',
+    answer:
+      '통상임금이 250만 원 이상이라면 1~3개월 차 각 250만 원(750만 원), 4~6개월 차 각 200만 원(600만 원), 7~12개월 차 각 160만 원(960만 원)으로 1년간 총 2,310만 원을 비과세로 수령할 수 있습니다.',
+  },
+  {
+    question: '6+6 부모육아휴직제 적용 조건은 무엇인가요?',
+    answer:
+      '자녀 생후 18개월 이내에 부모 모두 육아휴직을 사용(동시 또는 순차 사용 모두 가능)하면 첫 6개월 동안 부모 각각에게 통상임금 100%를 지급하며, 월 상한액이 1~2개월 250만 원, 3개월 300만 원, 4개월 350만 원, 5개월 400만 원, 6개월 450만 원까지 확대됩니다.',
+  },
+  {
+    question: '육아휴직 급여에도 소득세나 4대보험이 공제되나요?',
+    answer:
+      '육아휴직 급여는 비과세 소득이므로 근로소득세와 고용보험료가 공제되지 않습니다. 국민연금은 납부예외 신청이 가능하고, 건강보험료는 복직 시 정산(하한 경감 혜택 적용)됩니다.',
+  },
+];
+---
+
+<BaseLayout
+  title="2027 육아휴직 급여 계산기 · 6+6 부모육아휴직제 (월 최대 250~450만 원)"
+  description="사후지급금 폐지·월 최대 250만 원 인상 및 6+6 부모육아휴직제(최대 450만 원)를 반영한 육아휴직 월별 실수령액 및 12~18개월 총 수령액 계산기."
+  canonicalPath="/parental-leave"
+  appSchemaName="육아휴직 급여 및 6+6 부모육아휴직제 계산기"
+>
+  <section class="page-hero">
+    <span class="eyebrow">👶 사후지급금 폐지 · 매달 100% 전액 비과세 즉시 지급</span>
+    <h1>육아휴직 급여 · 6+6 부모육아휴직제 계산기</h1>
+    <p>
+      월 통상임금과 휴직 개월 수를 입력하면 일반 육아휴직(월 최대 250만 원)과 6+6 부모육아휴직제(월 최대 450만 원)의 월별 입금액과 총 수령액을 한눈에 비교해 드립니다.
+    </p>
+  </section>
+
+  <AdSlot slotKey="topBanner" label="육아휴직 계산기 상단 배너" />
+
+  <div class="calc-grid">
+    <section class="card" aria-label="육아휴직 조건 입력">
+      <h2 class="card-title">휴직 조건 입력</h2>
+
+      <div class="field-group">
+        <span class="field-label">적용 제도 선택</span>
+        <div class="segmented" role="group" aria-label="적용 제도">
+          <button type="button" class="segmented-btn active" data-pl-scheme="general">
+            일반 육아휴직 (최대 250만)
+          </button>
+          <button type="button" class="segmented-btn" data-pl-scheme="parent_6_plus_6">
+            6+6 부모육아휴직 (최대 450만)
+          </button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="pl-wage">
+          <span>월 통상임금 (세전 기본급+고정수당)</span>
+          <span id="pl-wage-words" class="field-hint">{formatKoreanCurrencyWords(3_500_000)}</span>
+        </label>
+        <div class="input-wrap">
+          <input id="pl-wage" type="text" inputmode="numeric" class="text-input has-unit" value="3,500,000" />
+          <span class="input-unit">원</span>
+        </div>
+        <div class="chip-row">
+          <button type="button" class="chip-btn" data-set-pl="2500000">250만</button>
+          <button type="button" class="chip-btn" data-set-pl="3000000">300만</button>
+          <button type="button" class="chip-btn" data-set-pl="3500000">350만</button>
+          <button type="button" class="chip-btn" data-set-pl="4500000">450만</button>
+          <button type="button" class="chip-btn" data-set-pl="5500000">550만</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="pl-months">사용 기간 (개월 · 부모 공동 3개월 이상 사용 시 최대 18개월)</label>
+        <select id="pl-months" class="select-input">
+          {[3, 6, 9, 12, 15, 18].map((m) => (
+            <option value={m} selected={m === 12}>{m}개월</option>
+          ))}
+        </select>
+      </div>
+    </section>
+
+    <section class="card calc-result-sticky" aria-label="육아휴직 급여 결과">
+      <div class="result-hero emerald">
+        <div class="result-hero-label">
+          <span id="pl-res-months-label">12</span>개월 총 예상 수령액 (비과세 · 사후지급금 없음)
+        </div>
+        <div id="pl-res-total" class="result-hero-value num">{formatWon(initialGeneral.totalPayout)}</div>
+        <div class="result-hero-sub">
+          월 평균 수령액 <strong id="pl-res-avg" class="num">{formatWon(initialGeneral.averageMonthlyPayout)}</strong>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table" style="min-width: 360px;">
+          <thead>
+            <tr>
+              <th>개월 차</th>
+              <th>지급률</th>
+              <th>월 상한액</th>
+              <th>실제 입금액</th>
+            </tr>
+          </thead>
+          <tbody id="pl-schedule-body">
+            {
+              initialGeneral.monthlySchedule.map((row) => (
+                <tr>
+                  <td>{row.month}개월 차</td>
+                  <td class="num">{row.ratePercent}%</td>
+                  <td class="num">{formatWon(row.cap)}</td>
+                  <td class="num highlight-col">{formatWon(row.payout)}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="action-row">
+        <button type="button" id="btn-copy-pl" class="btn btn-primary">📋 월별 수령액 복사</button>
+      </div>
+    </section>
+  </div>
+
+  <AdSlot slotKey="resultBottom" label="육아휴직 계산기 결과 하단 배너" />
+  <AffiliateCard category="welfare" />
+
+  <section class="section-block" aria-labelledby="pl-compare-heading">
+    <h2 id="pl-compare-heading" class="section-heading">일반 육아휴직 vs 6+6 부모육아휴직제 월별 상한액 비교표</h2>
+    <p class="section-sub">통상임금 450만 원 이상인 경우 12개월 사용 시 일반은 2,310만 원, 6+6 특례는 1인당 최대 {formatWon(sample66.totalPayout)}까지 수령 가능합니다.</p>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>구간</th>
+            <th>일반 육아휴직 상한</th>
+            <th>6+6 부모육아휴직 상한 (1인 기준)</th>
+            <th>지급률</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1~2개월 차</td><td class="num">250만 원</td><td class="num highlight-col">250만 원</td><td class="num">통상임금 100%</td></tr>
+          <tr><td>3개월 차</td><td class="num">250만 원</td><td class="num highlight-col">300만 원</td><td class="num">통상임금 100%</td></tr>
+          <tr><td>4개월 차</td><td class="num">200만 원</td><td class="num highlight-col">350만 원</td><td class="num">통상임금 100%</td></tr>
+          <tr><td>5개월 차</td><td class="num">200만 원</td><td class="num highlight-col">400만 원</td><td class="num">통상임금 100%</td></tr>
+          <tr><td>6개월 차</td><td class="num">200만 원</td><td class="num highlight-col">450만 원</td><td class="num">통상임금 100%</td></tr>
+          <tr><td>7~18개월 차</td><td class="num">160만 원</td><td class="num">160만 원</td><td class="num">통상임금 80%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section-block">
+    <article class="guide-card">
+      <h2>육아휴직 급여 신청 요건 및 18개월 연장 포인트</h2>
+      <ul>
+        <li><strong>고용보험 가입 요건</strong>: 육아휴직 개시일 이전에 고용보험 피보험단위기간이 통산 <strong>180일 이상</strong>이어야 합니다.</li>
+        <li><strong>최대 1년 6개월(18개월) 사용</strong>: 부모가 모두 육아휴직을 각각 3개월 이상 사용하거나 한부모·중증장애아동 부모에 해당하는 경우 1인당 최대 18개월까지 육아휴직 기간과 급여가 연장됩니다.</li>
+        <li><strong>신청 시기</strong>: 육아휴직을 시작한 날 이후 1개월부터 매월 단위로 고용24 앱/웹에서 간편하게 신청할 수 있으며, 종료 후 12개월 이내에 신청해야 합니다.</li>
+      </ul>
+    </article>
+  </section>
+
+  <FaqSection items={faqs} />
+
+  <script>
+    import { calculateParentalLeave, type ParentalLeaveScheme } from '../lib/calculators/parentalLeave';
+    import { formatKoreanCurrencyWords, formatNumber, formatWon, parseNumberInput } from '../lib/format';
+
+    const wageInput = document.getElementById('pl-wage') as HTMLInputElement;
+    const monthsSelect = document.getElementById('pl-months') as HTMLSelectElement;
+    const schemeBtns = document.querySelectorAll<HTMLButtonElement>('[data-pl-scheme]');
+    let scheme: ParentalLeaveScheme = 'general';
+
+    function setText(id: string, val: string) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    }
+
+    function render() {
+      const wage = Math.max(0, parseNumberInput(wageInput.value, 0));
+      const months = Number(monthsSelect.value) || 12;
+      setText('pl-wage-words', formatKoreanCurrencyWords(wage));
+
+      const res = calculateParentalLeave({
+        monthlyOrdinaryWage: wage,
+        months,
+        scheme,
+      });
+
+      setText('pl-res-months-label', String(res.months));
+      setText('pl-res-total', formatWon(res.totalPayout));
+      setText('pl-res-avg', formatWon(res.averageMonthlyPayout));
+
+      const tbody = document.getElementById('pl-schedule-body');
+      if (tbody) {
+        tbody.innerHTML = res.monthlySchedule
+          .map(
+            (r) =>
+              `<tr><td>${r.month}개월 차</td><td class="num">${r.ratePercent}%</td><td class="num">${formatWon(r.cap)}</td><td class="num highlight-col">${formatWon(r.payout)}</td></tr>`
+          )
+          .join('');
+      }
+    }
+
+    schemeBtns.forEach((btn) =>
+      btn.addEventListener('click', () => {
+        scheme = btn.dataset.plScheme === 'parent_6_plus_6' ? 'parent_6_plus_6' : 'general';
+        schemeBtns.forEach((b) => b.classList.toggle('active', b.dataset.plScheme === scheme));
+        render();
+      })
+    );
+
+    document.querySelectorAll<HTMLButtonElement>('[data-set-pl]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        wageInput.value = formatNumber(Number(btn.dataset.setPl));
+        render();
+      })
+    );
+
+    wageInput.addEventListener('input', render);
+    wageInput.addEventListener('blur', () => {
+      wageInput.value = formatNumber(Math.max(0, parseNumberInput(wageInput.value, 0)));
+    });
+    monthsSelect.addEventListener('change', render);
+
+    document.getElementById('btn-copy-pl')?.addEventListener('click', async () => {
+      const res = calculateParentalLeave({
+        monthlyOrdinaryWage: parseNumberInput(wageInput.value, 0),
+        months: Number(monthsSelect.value) || 12,
+        scheme,
+      });
+      const label = scheme === 'parent_6_plus_6' ? '6+6 부모육아휴직제' : '일반 육아휴직';
+      const text = `[머니툴즈 ${label} 계산]\n- 월 통상임금: ${formatWon(res.monthlyOrdinaryWage)}\n- 기간: ${res.months}개월\n- 총 예상 수령액(비과세): ${formatWon(res.totalPayout)} (월 평균 ${formatWon(res.averageMonthlyPayout)})`;
+      await navigator.clipboard?.writeText(text);
+      (window as unknown as { showToast?: (m: string) => void }).showToast?.(
+        '육아휴직 급여 계산 결과가 복사되었습니다.'
+      );
+    });
+
+    render();
+  </script>
+</BaseLayout>

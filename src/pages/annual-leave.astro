@@ -1,0 +1,265 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AdSlot from '../components/AdSlot.astro';
+import FaqSection from '../components/FaqSection.astro';
+import { calculateAnnualLeave, generateAnnualLeaveTable } from '../lib/calculators/annualLeave';
+import { formatKoreanCurrencyWords, formatWon } from '../lib/format';
+
+const initial = calculateAnnualLeave({
+  monthlyOrdinaryWage: 3_500_000,
+  monthlyStandardHours: 209,
+  dailyWorkHours: 8,
+  unusedDays: 10,
+  serviceYears: 3,
+  monthsWorkedFirstYear: 11,
+});
+
+const leaveTable = generateAnnualLeaveTable();
+
+const faqs = [
+  {
+    question: '연차수당 계산 시 기준이 되는 통상임금에는 어떤 항목이 포함되나요?',
+    answer:
+      '통상임금은 정기적·일률적으로 소정근로에 대해 지급하기로 정해진 임금으로, 기본급과 고정 직책수당·고정 식대·고정 자격수당 등이 포함됩니다. 반면 연장·야간근로수당이나 실적에 따라 달라지는 변동 성과급은 제외됩니다.',
+  },
+  {
+    question: '입사 1년 미만 신입사원도 연차가 발생하나요?',
+    answer:
+      '네! 근로기준법 제60조에 따라 입사 후 1년 미만 근로자도 1개월 개근할 때마다 1일의 유급휴가가 발생하여 첫 1년 동안 최대 11일을 사용할 수 있으며, 만 1년을 채우고 80% 이상 출근하면 2년 차에 15일이 새로 발생합니다.',
+  },
+  {
+    question: '연차 사용 촉진 제도를 시행하는 회사에서도 미사용 연차수당을 받나요?',
+    answer:
+      '회사가 근로기준법 제61조에 따른 서면 연차 사용 촉진 절차를 적법하게 모두 이행했는데도 근로자가 자발적으로 사용하지 않은 경우에는 수당 지급 의무가 면제됩니다. 단, 퇴사로 인해 물리적으로 쓸 수 없게 된 잔여 연차는 촉진 여부와 무관하게 수당으로 정산받을 수 있습니다.',
+  },
+  {
+    question: '5인 미만 사업장에도 법정 연차휴가와 연차수당이 적용되나요?',
+    answer:
+      '상시근로자 5인 이상 사업장에 근로기준법상 연차유급휴가 규정이 의무 적용됩니다. 5인 미만 사업장은 법정 의무 대상은 아니며 근로계약서·취업규칙상 별도 약정에 따릅니다.',
+  },
+];
+---
+
+<BaseLayout
+  title="연차수당 계산기 · 근속연수별 법정 연차 발생일수 조회"
+  description="월 통상임금과 미사용 연차 일수로 1일 통상임금과 예상 연차수당을 즉시 계산하고, 입사 1년 미만~21년 차 법정 연차 발생일수 표를 확인하세요."
+  canonicalPath="/annual-leave"
+  appSchemaName="연차수당 및 연차 발생일수 계산기"
+>
+  <section class="page-hero">
+    <span class="eyebrow">📅 근로기준법 제60조 · 209시간 기준 통상임금 산출</span>
+    <h1>연차수당 · 법정 연차 발생일수 계산기</h1>
+    <p>
+      월 통상임금과 남은 미사용 연차 일수를 입력하면 1일 통상임금과 정산받을 연차미사용수당, 그리고 근속연수별 법정 연차 개수를 즉시 계산합니다.
+    </p>
+  </section>
+
+  <AdSlot slotKey="topBanner" label="연차수당 계산기 상단 배너" />
+
+  <div class="calc-grid">
+    <section class="card" aria-label="연차수당 조건 입력">
+      <h2 class="card-title">급여 및 연차 조건 입력</h2>
+
+      <div class="field-group">
+        <label class="field-label" for="al-wage">
+          <span>월 통상임금 (기본급 + 고정수당)</span>
+          <span id="al-wage-words" class="field-hint">{formatKoreanCurrencyWords(3_500_000)}</span>
+        </label>
+        <div class="input-wrap">
+          <input id="al-wage" type="text" inputmode="numeric" class="text-input has-unit" value="3,500,000" />
+          <span class="input-unit">원</span>
+        </div>
+        <div class="chip-row">
+          <button type="button" class="chip-btn" data-set-al="2500000">250만</button>
+          <button type="button" class="chip-btn" data-set-al="3000000">300만</button>
+          <button type="button" class="chip-btn" data-set-al="3500000">350만</button>
+          <button type="button" class="chip-btn" data-set-al="4500000">450만</button>
+          <button type="button" class="chip-btn" data-set-al="6000000">600만</button>
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div class="field-group">
+          <label class="field-label" for="al-unused">미사용 연차 일수</label>
+          <div class="input-wrap">
+            <input id="al-unused" type="number" step="0.5" min="0" max="60" class="text-input has-unit" value="10" />
+            <span class="input-unit">일</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="al-years">근속연수 (법정 연차 확인)</label>
+          <select id="al-years" class="select-input">
+            <option value="0">1년 미만 (입사 첫해)</option>
+            {[1, 2, 3, 4, 5, 7, 9, 11, 15, 21].map((y) => (
+              <option value={y} selected={y === 3}>만 {y}년 이상 ({y + 1}년 차)</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div class="field-group">
+          <label class="field-label" for="al-std-hours">월 소정근로시간</label>
+          <div class="input-wrap">
+            <input id="al-std-hours" type="number" min="40" max="260" class="text-input has-unit" value="209" />
+            <span class="input-unit">시간</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="al-daily-hours">1일 소정근로시간</label>
+          <div class="input-wrap">
+            <input id="al-daily-hours" type="number" min="1" max="12" class="text-input has-unit" value="8" />
+            <span class="input-unit">시간</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card calc-result-sticky" aria-label="연차수당 계산 결과">
+      <div class="result-hero">
+        <div class="result-hero-label">예상 미사용 연차수당 (세전)</div>
+        <div id="al-res-total" class="result-hero-value num">{formatWon(initial.totalLeaveAllowance)}</div>
+        <div class="result-hero-sub">
+          미사용 <strong id="al-res-unused-sub" class="num">{initial.unusedDays}</strong>일 × 1일 통상임금{' '}
+          <strong id="al-res-daily-sub" class="num">{formatWon(initial.dailyOrdinaryWage)}</strong>
+        </div>
+      </div>
+
+      <ul class="breakdown-list">
+        <li class="breakdown-item">
+          <span class="breakdown-label">시간당 통상임금 (시급 환산)</span>
+          <span id="al-res-hourly" class="breakdown-val num">{formatWon(initial.hourlyOrdinaryWage)}</span>
+        </li>
+        <li class="breakdown-item">
+          <span class="breakdown-label">1일 통상임금 (연차 1일 가치)</span>
+          <span id="al-res-daily" class="breakdown-val plus num">{formatWon(initial.dailyOrdinaryWage)}</span>
+        </li>
+        <li class="breakdown-item">
+          <span class="breakdown-label">선택 근속연수 법정 발생 연차</span>
+          <span id="al-res-statutory" class="breakdown-val num">{initial.statutoryAnnualDays}일</span>
+        </li>
+        <li class="breakdown-item total">
+          <span>미사용 연차수당 합계</span>
+          <span id="al-res-final" class="breakdown-val num">{formatWon(initial.totalLeaveAllowance)}</span>
+        </li>
+      </ul>
+
+      <div class="action-row">
+        <button type="button" id="btn-copy-al" class="btn btn-primary">📋 연차수당 결과 복사</button>
+      </div>
+    </section>
+  </div>
+
+  <AdSlot slotKey="resultBottom" label="연차수당 계산기 결과 하단 배너" />
+
+  <section class="section-block" aria-labelledby="al-table-heading">
+    <h2 id="al-table-heading" class="section-heading">근속연수별 법정 연차 발생일수 조견표 (근로기준법 제60조)</h2>
+    <p class="section-sub">최초 1년 15일 발생 후 매 2년마다 1일씩 가산되어 최대 25일까지 늘어납니다.</p>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>근속 구간</th>
+            <th>법정 연차 일수</th>
+            <th>비고</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            leaveTable.map((row) => (
+              <tr>
+                <td>{row.label}</td>
+                <td class="num highlight-col">{row.statutoryDays}일</td>
+                <td>{row.serviceYears === 0 ? '최대 11일' : row.serviceYears >= 21 ? '법정 상한 도달' : '전년도 80% 이상 출근'}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section-block">
+    <article class="guide-card">
+      <h2>연차수당 산정 공식과 퇴직금 합산 팁</h2>
+      <p>
+        연차미사용수당은 <strong>(월 통상임금 ÷ 209시간 × 8시간) × 미사용 연차 일수</strong>로 계산합니다.
+        또한 퇴사 전 1년 동안 이미 수당으로 지급받은 연차수당은 <strong>퇴직금 평균임금 산정 시 3/12만큼 합산</strong>되어 퇴직금을 높여주는 효과도 있습니다.
+      </p>
+    </article>
+  </section>
+
+  <FaqSection items={faqs} />
+
+  <script>
+    import { calculateAnnualLeave } from '../lib/calculators/annualLeave';
+    import { formatKoreanCurrencyWords, formatNumber, formatWon, parseNumberInput } from '../lib/format';
+
+    const wageInput = document.getElementById('al-wage') as HTMLInputElement;
+    const unusedInput = document.getElementById('al-unused') as HTMLInputElement;
+    const yearsSelect = document.getElementById('al-years') as HTMLSelectElement;
+    const stdHoursInput = document.getElementById('al-std-hours') as HTMLInputElement;
+    const dailyHoursInput = document.getElementById('al-daily-hours') as HTMLInputElement;
+
+    function setText(id: string, val: string) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    }
+
+    function render() {
+      const wage = Math.max(0, parseNumberInput(wageInput.value, 0));
+      setText('al-wage-words', formatKoreanCurrencyWords(wage));
+
+      const res = calculateAnnualLeave({
+        monthlyOrdinaryWage: wage,
+        monthlyStandardHours: Number(stdHoursInput.value) || 209,
+        dailyWorkHours: Number(dailyHoursInput.value) || 8,
+        unusedDays: Number(unusedInput.value) || 0,
+        serviceYears: Number(yearsSelect.value) || 0,
+        monthsWorkedFirstYear: 11,
+      });
+
+      setText('al-res-total', formatWon(res.totalLeaveAllowance));
+      setText('al-res-unused-sub', String(res.unusedDays));
+      setText('al-res-daily-sub', formatWon(res.dailyOrdinaryWage));
+      setText('al-res-hourly', formatWon(res.hourlyOrdinaryWage));
+      setText('al-res-daily', formatWon(res.dailyOrdinaryWage));
+      setText('al-res-statutory', res.serviceYears === 0 ? '최대 11일 (월 1일)' : `${res.statutoryAnnualDays}일`);
+      setText('al-res-final', formatWon(res.totalLeaveAllowance));
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-set-al]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        wageInput.value = formatNumber(Number(btn.dataset.setAl));
+        render();
+      })
+    );
+
+    wageInput.addEventListener('input', render);
+    wageInput.addEventListener('blur', () => {
+      wageInput.value = formatNumber(Math.max(0, parseNumberInput(wageInput.value, 0)));
+    });
+    [unusedInput, yearsSelect, stdHoursInput, dailyHoursInput].forEach((el) =>
+      el.addEventListener('input', render)
+    );
+
+    document.getElementById('btn-copy-al')?.addEventListener('click', async () => {
+      const res = calculateAnnualLeave({
+        monthlyOrdinaryWage: parseNumberInput(wageInput.value, 0),
+        monthlyStandardHours: Number(stdHoursInput.value) || 209,
+        dailyWorkHours: Number(dailyHoursInput.value) || 8,
+        unusedDays: Number(unusedInput.value) || 0,
+        serviceYears: Number(yearsSelect.value) || 0,
+      });
+      const text = `[머니툴즈 연차수당 계산]\n- 1일 통상임금: ${formatWon(res.dailyOrdinaryWage)}\n- 미사용 연차: ${res.unusedDays}일\n- 예상 연차수당(세전): ${formatWon(res.totalLeaveAllowance)}`;
+      await navigator.clipboard?.writeText(text);
+      (window as unknown as { showToast?: (m: string) => void }).showToast?.(
+        '연차수당 계산 결과가 복사되었습니다.'
+      );
+    });
+
+    render();
+  </script>
+</BaseLayout>

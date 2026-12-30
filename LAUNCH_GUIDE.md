@@ -20,12 +20,18 @@
 2. **네이버 서치어드바이저 (Naver Search Advisor)**
    * 웹마스터 도구 → `https://rhwwl12-creator.github.io` 등록 및 소유권 확인
    * **요청 → 사이트맵 제출**: `https://rhwwl12-creator.github.io/sitemap.xml`
-   * **요청 → 웹 페이지 수집**: 아래 6개 핵심 페이지를 차례로 수집 요청
+   * **요청 → 웹 페이지 수집**: 아래 핵심 페이지들을 차례로 수집 요청
      * `https://rhwwl12-creator.github.io/`
      * `https://rhwwl12-creator.github.io/salary`
      * `https://rhwwl12-creator.github.io/minimum-wage`
      * `https://rhwwl12-creator.github.io/freelancer-tax`
      * `https://rhwwl12-creator.github.io/severance`
+     * `https://rhwwl12-creator.github.io/unemployment`
+     * `https://rhwwl12-creator.github.io/parental-leave`
+     * `https://rhwwl12-creator.github.io/annual-leave`
+     * `https://rhwwl12-creator.github.io/rent-conversion`
+     * `https://rhwwl12-creator.github.io/brokerage-fee`
+     * `https://rhwwl12-creator.github.io/property-tax`
      * `https://rhwwl12-creator.github.io/finance`
 
 ---

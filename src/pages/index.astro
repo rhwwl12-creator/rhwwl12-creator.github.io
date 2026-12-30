@@ -16,7 +16,7 @@ const quickComparisons = quickSalaries.map((annualSalary) => ({
   }),
 }));
 
-const tools = [
+const workTools = [
   {
     href: '/salary',
     icon: '💰',
@@ -46,6 +46,51 @@ const tools = [
     desc: '입사일·퇴사일 재직일수와 최근 3개월 급여·상여금으로 세전 퇴직금과 퇴직소득세 공제 후 실수령액을 계산합니다.',
   },
   {
+    href: '/unemployment',
+    icon: '💼',
+    badge: '2027 하한 68,480원',
+    title: '2027·2026 실업급여(구직급여) 계산기',
+    desc: '퇴직 연도·연령·고용보험 가입기간별 1일 구직급여액, 소정급여일수(120~270일), 비과세 총 수령액을 계산합니다.',
+  },
+  {
+    href: '/parental-leave',
+    icon: '👶',
+    badge: '월 최대 250~450만',
+    title: '육아휴직 급여 · 6+6 부모육아휴직제',
+    desc: '사후지급금 폐지(매달 100% 지급)와 일반(최대 250만)·6+6 특례(최대 450만) 월별 수령액을 즉시 비교합니다.',
+  },
+  {
+    href: '/annual-leave',
+    icon: '📅',
+    badge: '209시간 통상임금',
+    title: '연차수당 · 법정 연차 발생일수 계산기',
+    desc: '월 통상임금과 미사용 연차 일수로 1일 통상임금·연차수당을 구하고 근속연수별 법정 연차(11~25일)를 확인합니다.',
+  },
+];
+
+const propertyFinanceTools = [
+  {
+    href: '/rent-conversion',
+    icon: '🏠',
+    badge: '법정 상한 자동 판독',
+    title: '전월세 전환율 · 적정 월세 계산기',
+    desc: '전세→월세 전환, 월세→보증금 증액, 집주인 제시 조건이 법정 상한(기준금리+2.0%)을 넘는지 즉시 확인합니다.',
+  },
+  {
+    href: '/brokerage-fee',
+    icon: '🔑',
+    badge: '월세 ×70 특례 반영',
+    title: '부동산 중개수수료(복비) 계산기',
+    desc: '아파트·주택·오피스텔 매매·전세·월세 최대 상한요율, 법정 한도액, 부가세 포함 총액을 정확하게 계산합니다.',
+  },
+  {
+    href: '/property-tax',
+    icon: '🏛️',
+    badge: '생애최초 · 혼인 1억 공제',
+    title: '주택 취득세 · 가족 증여세 계산기',
+    desc: '6~9억 비례 취득세·생애최초 200~300만 원 감면과 가족 증여세(혼인·출산 1억 추가공제·3% 자진신고 공제)를 계산합니다.',
+  },
+  {
     href: '/finance',
     icon: '📈',
     badge: '대출 · 적금 · 복리 통합',
@@ -56,16 +101,16 @@ const tools = [
 ---
 
 <BaseLayout
-  title="2027·2026 연봉 실수령액 · 최저임금 · 프리랜서 3.3% · 금융 통합 계산기"
-  description="2027년 확정 최저임금(10,700원)과 국민연금 10%·장기요양 13.90% 요율을 반영한 무료 직장인·프리랜서 급여·세금·퇴직금·대출·복리 계산기 포털 머니툴즈."
+  title="2027·2026 연봉·최저임금·실업급여·육아휴직·부동산·금융 11대 통합 계산기"
+  description="2027년 확정 최저임금(10,700원), 국민연금 10%, 실업급여, 육아휴직 6+6, 연차수당, 전월세 전환율, 부동산 복비, 취득세·증여세, 대출·복리까지 무료로 계산하는 머니툴즈."
   canonicalPath="/"
-  appSchemaName="머니툴즈 2027 급여·세금·금융 통합 계산기"
+  appSchemaName="머니툴즈 2027 급여·복지·부동산·금융 통합 계산기"
 >
   <section class="page-hero">
-    <span class="eyebrow">✨ 2027년 1월 1일 시행 확정 법정 요율 전면 반영</span>
-    <h1>직장인·프리랜서를 위한<br />2027 급여·세금·금융 통합 계산기</h1>
+    <span class="eyebrow">✨ 2027년 1월 1일 시행 확정 법정 요율 전면 반영 · 11대 무료 계산기</span>
+    <h1>직장인·프리랜서·부동산을 위한<br />2027 급여·세금·금융 통합 계산기</h1>
     <p>
-      로그인이나 개인정보 입력 없이 브라우저에서 즉시 계산됩니다. 2027년 최저임금(10,700원)과 국민연금 개혁 요율(10.0%)이 내 월급에 미치는 영향을 지금 확인해 보세요.
+      회원가입이나 개인정보 전송 없이 브라우저에서 즉시 계산됩니다. 2027년 최저임금(10,700원)·국민연금 개혁(10.0%)부터 실업급여, 육아휴직, 전월세·복비·취득세·증여세까지 한 번에 확인하세요.
     </p>
 
     <div class="chip-row" style="margin-top: 16px;" aria-label="인기 연봉 바로 계산">
@@ -81,24 +126,48 @@ const tools = [
 
   <AdSlot slotKey="topBanner" label="홈 상단 배너" />
 
-  <section class="tools-grid" aria-label="계산기 목록">
-    {
-      tools.map((tool) => (
-        <a href={tool.href} class="tool-card">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <span class="tool-icon" aria-hidden="true">{tool.icon}</span>
-            <span class="brand-badge">{tool.badge}</span>
-          </div>
-          <h2>{tool.title}</h2>
-          <p>{tool.desc}</p>
-          <span class="tool-cta">바로 계산하기 →</span>
-        </a>
-      ))
-    }
+  <section class="section-block" style="margin-top: 8px;" aria-labelledby="work-tools-heading">
+    <h2 id="work-tools-heading" class="section-heading">💼 직장 · 급여 · 휴직 · 프리랜서 계산기 (7종)</h2>
+    <p class="section-sub">2027년 4대보험, 최저임금, 실업급여, 육아휴직 6+6, 연차수당, 3.3% 환급 계산을 지원합니다.</p>
+    <div class="tools-grid">
+      {
+        workTools.map((tool) => (
+          <a href={tool.href} class="tool-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span class="tool-icon" aria-hidden="true">{tool.icon}</span>
+              <span class="brand-badge">{tool.badge}</span>
+            </div>
+            <h3>{tool.title}</h3>
+            <p>{tool.desc}</p>
+            <span class="tool-cta">바로 계산하기 →</span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="section-block" aria-labelledby="property-tools-heading">
+    <h2 id="property-tools-heading" class="section-heading">🏠 부동산 · 세금 · 대출 · 재테크 계산기 (4종)</h2>
+    <p class="section-sub">전월세 전환, 아파트 복비, 주택 취득세·가족 증여세, 대출 상환·복리 시뮬레이션까지 한눈에 확인하세요.</p>
+    <div class="tools-grid">
+      {
+        propertyFinanceTools.map((tool) => (
+          <a href={tool.href} class="tool-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span class="tool-icon" aria-hidden="true">{tool.icon}</span>
+              <span class="brand-badge">{tool.badge}</span>
+            </div>
+            <h3>{tool.title}</h3>
+            <p>{tool.desc}</p>
+            <span class="tool-cta">바로 계산하기 →</span>
+          </a>
+        ))
+      }
+    </div>
   </section>
 
   <section class="section-block" aria-labelledby="changes-2027-heading">
-    <h2 id="changes-2027-heading" class="section-heading">2027년 달라지는 핵심 급여·4대보험 요율 요약</h2>
+    <h2 id="changes-2027-heading" class="section-heading">2027년 달라지는 핵심 급여·4대보험·복지 요율 요약</h2>
     <p class="section-sub">고용노동부·보건복지부 고시 기준 2026년과 2027년의 핵심 변경 사항을 비교했습니다.</p>
     <div class="table-scroll">
       <table class="data-table">
@@ -107,7 +176,7 @@ const tools = [
             <th>항목</th>
             <th>2026년 기준</th>
             <th>2027년 기준</th>
-            <th>비고 (근로자 부담 및 적용 기준)</th>
+            <th>비고 (적용 기준)</th>
           </tr>
         </thead>
         <tbody>
@@ -124,28 +193,22 @@ const tools = [
             <td>기준소득월액 하한 41만 ~ 상한 659만 원</td>
           </tr>
           <tr>
-            <td>건강보험 요율</td>
-            <td class="num">7.19% (근로자 3.595%)</td>
-            <td class="num">7.19% (근로자 3.595%)</td>
-            <td>2027년 보험료율 동결</td>
+            <td>건강보험 · 장기요양</td>
+            <td class="num">건보 7.19% / 요양 13.14%</td>
+            <td class="num highlight-col">건보 7.19% / 요양 13.90%</td>
+            <td>건보료율 동결, 장기요양 소폭 인상</td>
           </tr>
           <tr>
-            <td>장기요양보험</td>
-            <td class="num">건보료의 13.14%</td>
-            <td class="num highlight-col">건보료의 13.90%</td>
-            <td>건강보험료에 비례하여 자동 산정</td>
+            <td>실업급여 1일 하한액</td>
+            <td class="num">66,048원 (상한 68,100원)</td>
+            <td class="num highlight-col">68,480원 (상한 약 70,568원)</td>
+            <td>이직일(퇴직일) 기준, 비과세 실수령</td>
           </tr>
           <tr>
-            <td>고용보험 (실업급여)</td>
-            <td class="num">1.8% (근로자 0.9%)</td>
-            <td class="num">1.8% (근로자 0.9%)</td>
-            <td>근로자·사업주 각 0.9% 동일 부담</td>
-          </tr>
-          <tr>
-            <td>식대 비과세 한도</td>
-            <td class="num">월 20만 원</td>
-            <td class="num highlight-col">월 20~25만 원 선택</td>
-            <td>2027 개정 식대 비과세 확대 프리셋 지원</td>
+            <td>육아휴직 급여</td>
+            <td class="num">월 최대 250만 (사후지급 폐지)</td>
+            <td class="num highlight-col">일반 최대 250만 / 6+6 최대 450만</td>
+            <td>매달 100% 비과세 즉시 지급</td>
           </tr>
         </tbody>
       </table>
