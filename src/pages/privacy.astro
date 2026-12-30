@@ -45,10 +45,28 @@ import { SITE_CONFIG } from '../config/site';
 
     <h2>4. 개인정보 보호 문의처</h2>
     <p>
-      본 개인정보처리방침과 관련하여 궁금한 사항이나 요청이 있으시면 아래 이메일로 문의해 주시기 바랍니다.
+      본 개인정보처리방침과 관련하여 궁금한 사항이나 요청이 있으시면 아래 채널로 문의해 주시기 바랍니다.
     </p>
     <ul>
-      <li>운영자 문의 이메일: <strong>{SITE_CONFIG.contactEmail}</strong></li>
+      {
+        SITE_CONFIG.contactEmail ? (
+          <li>
+            운영자 문의 이메일: <strong>{SITE_CONFIG.contactEmail}</strong>
+          </li>
+        ) : (
+          <li>
+            운영자 공식 문의 채널:{' '}
+            <a
+              href={SITE_CONFIG.contactUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style="color: var(--primary); text-decoration: underline;"
+            >
+              GitHub 공식 문의 게시판 (Issues)
+            </a>
+          </li>
+        )
+      }
     </ul>
   </article>
 </BaseLayout>

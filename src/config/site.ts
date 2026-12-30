@@ -15,8 +15,9 @@ export const SITE_CONFIG = {
   siteName: '머니툴즈',
   siteNameEn: 'MoneyTools',
   tagline: '2027·2026 직장인·프리랜서 급여·세금·금융 통합 계산기',
-  siteUrl: (env.PUBLIC_SITE_URL || 'https://moneytools.pages.dev').replace(/\/$/, ''),
-  contactEmail: env.PUBLIC_CONTACT_EMAIL || 'contact@example.com',
+  siteUrl: (env.PUBLIC_SITE_URL || 'https://rhwwl12-creator.github.io').replace(/\/$/, ''),
+  contactEmail: (env.PUBLIC_CONTACT_EMAIL || '').trim(),
+  contactUrl: 'https://github.com/rhwwl12-creator/rhwwl12-creator.github.io/issues',
   adsenseClientId: (env.PUBLIC_ADSENSE_CLIENT_ID || '').trim(),
   adsenseSlots: {
     topBanner: (env.PUBLIC_ADSENSE_SLOT_TOP || '').trim(),

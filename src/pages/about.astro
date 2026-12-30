@@ -31,10 +31,28 @@ import { SITE_CONFIG } from '../config/site';
 
     <h2>오류 제보 및 제휴 문의</h2>
     <p>
-      계산식 개선 제안, 법령 변경 제보, 기능 추가 요청 및 제휴 문의는 아래 이메일로 편하게 연락해 주세요.
+      계산식 개선 제안, 법령 변경 제보, 기능 추가 요청 및 제휴 문의는 아래 공식 채널로 편하게 연락해 주세요.
     </p>
     <ul>
-      <li>이메일: <strong>{SITE_CONFIG.contactEmail}</strong></li>
+      {
+        SITE_CONFIG.contactEmail ? (
+          <li>
+            문의 이메일: <strong>{SITE_CONFIG.contactEmail}</strong>
+          </li>
+        ) : (
+          <li>
+            공식 문의 채널:{' '}
+            <a
+              href={SITE_CONFIG.contactUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style="color: var(--primary); text-decoration: underline;"
+            >
+              GitHub 공식 문의 게시판 (Issues)
+            </a>
+          </li>
+        )
+      }
     </ul>
   </article>
 </BaseLayout>

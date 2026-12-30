@@ -17,7 +17,7 @@ function printUsage() {
   npm run set-adsense -- --reset
 
 예시:
-  npm run set-adsense -- ca-pub-1234567890123456 https://moneytools.pages.dev myname@gmail.com
+  npm run set-adsense -- ca-pub-1234567890123456 https://rhwwl12-creator.github.io myname@gmail.com
 `);
 }
 
@@ -43,7 +43,7 @@ if (args[0] === '--reset') {
     `User-agent: *
 Allow: /
 
-Sitemap: https://moneytools.pages.dev/sitemap.xml
+Sitemap: https://rhwwl12-creator.github.io/sitemap.xml
 `,
     'utf8'
   );
@@ -52,8 +52,8 @@ Sitemap: https://moneytools.pages.dev/sitemap.xml
 }
 
 const rawClientId = args[0].trim();
-const siteUrl = (args[1] || 'https://moneytools.pages.dev').trim().replace(/\/$/, '');
-const contactEmail = (args[2] || 'contact@example.com').trim();
+const siteUrl = (args[1] || 'https://rhwwl12-creator.github.io').trim().replace(/\/$/, '');
+const contactEmail = (args[2] || '').trim();
 
 if (!/^ca-pub-\d{10,20}$/.test(rawClientId)) {
   console.error('❌ 올바른 Google AdSense 게시자 ID 형식이 아닙니다. 예: ca-pub-1234567890123456');
