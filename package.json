@@ -1,0 +1,21 @@
+{
+  "name": "moneytools-kr",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "머니툴즈 (MoneyTools) - 2027·2026 직장인·프리랜서 급여·최저임금·세금·금융 통합 계산기 포털",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "vitest run",
+    "set-adsense": "node scripts/configure-monetization.mjs"
+  },
+  "dependencies": {
+    "astro": "^5.18.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.0"
+  }
+}

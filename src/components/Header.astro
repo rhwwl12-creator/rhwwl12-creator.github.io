@@ -1,0 +1,33 @@
+---
+import { SITE_CONFIG } from '../config/site';
+
+interface Props {
+  currentPath: string;
+}
+
+const { currentPath } = Astro.props;
+const normalized = currentPath.replace(/\/$/, '') || '/';
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="/" class="brand" aria-label={`${SITE_CONFIG.siteName} 홈으로 이동`}>
+      <img src="/favicon.svg" alt="" width="30" height="30" />
+      <span>{SITE_CONFIG.siteName}</span>
+      <span class="brand-badge">2027 반영</span>
+    </a>
+
+    <nav class="main-nav" aria-label="주요 계산기 메뉴">
+      {
+        SITE_CONFIG.navItems.map((item) => {
+          const isActive = normalized === item.href;
+          return (
+            <a href={item.href} class:list={['nav-link', { active: isActive }]} aria-current={isActive ? 'page' : undefined}>
+              {item.shortLabel}
+            </a>
+          );
+        })
+      }
+    </nav>
+  </div>
+</header>

@@ -1,0 +1,41 @@
+---
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+interface Props {
+  title?: string;
+  items: FaqItem[];
+}
+
+const { title = '자주 묻는 질문 (FAQ)', items } = Astro.props;
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: items.map((item) => ({
+    '@type': 'Question',
+    name: item.question,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: item.answer,
+    },
+  })),
+};
+---
+
+<section class="section-block" aria-labelledby="faq-heading">
+  <h2 id="faq-heading" class="section-heading">{title}</h2>
+  <div class="faq-list">
+    {
+      items.map((item, idx) => (
+        <details class="faq-item" open={idx === 0}>
+          <summary>{item.question}</summary>
+          <p class="faq-answer">{item.answer}</p>
+        </details>
+      ))
+    }
+  </div>
+  <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
+</section>

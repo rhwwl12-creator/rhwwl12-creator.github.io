@@ -1,0 +1,48 @@
+---
+import { SITE_CONFIG } from '../config/site';
+
+interface Props {
+  slotKey: 'topBanner' | 'resultBottom' | 'inContent';
+  label?: string;
+}
+
+const { slotKey, label = '반응형 디스플레이 광고 슬롯' } = Astro.props;
+const clientId = SITE_CONFIG.adsenseClientId;
+const slotId = SITE_CONFIG.adsenseSlots[slotKey];
+const isConfigured = Boolean(clientId);
+---
+
+<aside
+  class="ad-slot-wrapper"
+  data-ad-configured={isConfigured ? 'true' : 'false'}
+  data-slot-key={slotKey}
+  aria-label="광고 영역"
+>
+  <div class="ad-slot-label">Sponsored · 광고</div>
+
+  {
+    isConfigured ? (
+      <div class="ad-live-container">
+        <ins
+          class="adsbygoogle"
+          style="display:block"
+          data-ad-client={clientId}
+          data-ad-slot={slotId || undefined}
+          data-ad-format="auto"
+          data-full-width-responsive="true"
+        />
+        <script is:inline>
+          (window.adsbygoogle = window.adsbygoogle || []).push({});
+        </script>
+      </div>
+    ) : (
+      <div class="ad-preview-box">
+        <strong>Google AdSense 슬롯 ({label})</strong>
+        <span>
+          실제 방문자 및 애드센스 심사 크롤러에게는 숨겨집니다. 승인 후{' '}
+          <code>npm run set-adsense</code> 실행 시 자동 노출됩니다.
+        </span>
+      </div>
+    )
+  }
+</aside>

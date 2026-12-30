@@ -1,0 +1,133 @@
+---
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { getCanonicalUrl, SITE_CONFIG } from '../config/site';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  appSchemaName?: string;
+}
+
+const {
+  title,
+  description,
+  canonicalPath = Astro.url.pathname,
+  appSchemaName,
+} = Astro.props;
+
+const fullTitle = title.includes(SITE_CONFIG.siteName)
+  ? title
+  : `${title} | ${SITE_CONFIG.siteName}`;
+const canonicalUrl = getCanonicalUrl(canonicalPath);
+const adsenseClientId = SITE_CONFIG.adsenseClientId;
+
+const webAppSchema = appSchemaName
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: appSchemaName,
+      url: canonicalUrl,
+      applicationCategory: 'FinanceApplication',
+      operatingSystem: 'All',
+      inLanguage: 'ko-KR',
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'KRW',
+      },
+    }
+  : null;
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:site_name" content={SITE_CONFIG.siteName} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+
+    <!-- Pretendard Korean Webfont (Graceful fallback to system sans-serif) -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+    />
+
+    {
+      adsenseClientId && (
+        <script
+          async
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClientId}`}
+          crossorigin="anonymous"
+        />
+      )
+    }
+
+    {webAppSchema && <script type="application/ld+json" set:html={JSON.stringify(webAppSchema)} />}
+  </head>
+  <body>
+    <Header currentPath={canonicalPath} />
+
+    <main>
+      <div class="container">
+        <slot />
+      </div>
+    </main>
+
+    <Footer />
+    <div id="global-toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      const root = document.documentElement;
+      const toggleBtn = document.getElementById('ad-preview-toggle');
+      const params = new URLSearchParams(window.location.search);
+
+      function applyPreviewState(enabled: boolean) {
+        if (enabled) {
+          root.setAttribute('data-ad-preview', 'true');
+          if (toggleBtn) toggleBtn.textContent = '광고 슬롯 미리보기: ON';
+        } else {
+          root.removeAttribute('data-ad-preview');
+          if (toggleBtn) toggleBtn.textContent = '광고 슬롯 미리보기: OFF';
+        }
+      }
+
+      const initialPreview =
+        params.get('previewAds') === '1' ||
+        sessionStorage.getItem('moneytools_ad_preview') === '1';
+      applyPreviewState(initialPreview);
+
+      toggleBtn?.addEventListener('click', () => {
+        const next = root.getAttribute('data-ad-preview') !== 'true';
+        sessionStorage.setItem('moneytools_ad_preview', next ? '1' : '0');
+        applyPreviewState(next);
+      });
+
+      (window as unknown as { showToast?: (msg: string) => void }).showToast = (msg: string) => {
+        const el = document.getElementById('global-toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        window.setTimeout(() => el.classList.remove('show'), 2200);
+      };
+    </script>
+  </body>
+</html>

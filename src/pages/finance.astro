@@ -1,0 +1,688 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AdSlot from '../components/AdSlot.astro';
+import AffiliateCard from '../components/AffiliateCard.astro';
+import FaqSection from '../components/FaqSection.astro';
+import { calculateCompound, calculateLoan, calculateSavings } from '../lib/calculators/finance';
+import { formatKoreanCurrencyWords, formatPercent, formatWon } from '../lib/format';
+
+const initialLoan = calculateLoan({
+  principal: 100_000_000,
+  annualRatePercent: 4.2,
+  months: 120,
+  graceMonths: 0,
+  method: 'equal_payment',
+});
+const loanEqualPrin = calculateLoan({
+  principal: 100_000_000,
+  annualRatePercent: 4.2,
+  months: 120,
+  graceMonths: 0,
+  method: 'equal_principal',
+});
+const loanBullet = calculateLoan({
+  principal: 100_000_000,
+  annualRatePercent: 4.2,
+  months: 120,
+  graceMonths: 0,
+  method: 'bullet',
+});
+
+const initialSavings = calculateSavings({
+  amount: 500_000,
+  annualRatePercent: 3.8,
+  months: 12,
+  mode: 'installment',
+  taxType: 'normal_15_4',
+});
+
+const initialCompound = calculateCompound({
+  initialAmount: 10_000_000,
+  monthlyContribution: 500_000,
+  annualRatePercent: 7,
+  years: 15,
+});
+
+const faqs = [
+  {
+    question: '원리금균등 상환과 원금균등 상환 중 어느 쪽이 이자가 더 적나요?',
+    answer:
+      '총 이자 부담은 원금균등 상환이 가장 적습니다. 매달 같은 금액의 원금을 먼저 갚아나가므로 남은 원금이 빨리 줄어 이자가 점차 감소하기 때문입니다. 다만 초기 월 상환 부담은 원금균등이 더 크므로 자금 흐름에 맞춰 선택해야 합니다.',
+  },
+  {
+    question: '예·적금 이자소득세 15.4%는 어떻게 계산되나요?',
+    answer:
+      '국내 일반 금융상품의 이자소득에는 소득세 14%와 지방소득세 1.4%를 합쳐 총 15.4%가 원천징수됩니다. 상호금융(농협·신협·새마을금고 등) 조합원 세금우대는 농특세 1.4% 또는 9.5%, ISA·비과세종합저축 등은 0%가 적용됩니다.',
+  },
+  {
+    question: '적금 4%와 예금 4%는 왜 실제 받는 이자가 다른가요?',
+    answer:
+      '정기예금은 첫날 목돈 전체에 1년 치 이자가 붙지만, 정기적금은 매달 나눠 입금하므로 첫 달 납입금만 12개월 치 이자를 받고 마지막 달 납입금은 1개월 치 이자만 받습니다. 따라서 같은 금리라도 적금의 세전 총이자는 예금의 약 절반 수준(12개월 기준 13/24배)입니다.',
+  },
+  {
+    question: '복리 투자 시뮬레이션에서 수익률은 어떻게 적용되나요?',
+    answer:
+      '본 계산기는 입력하신 연 수익률을 월 복리(연 수익률 ÷ 12)로 환산해 초기 투자금과 매월 추가 적립금에 누적 적용합니다. 실제 주식·ETF 투자는 변동성과 배당소득세/양도소득세가 존재하므로 장기 목표 설계 참고용으로 활용해 주세요.',
+  },
+];
+---
+
+<BaseLayout
+  title="대출이자 · 예적금 · 복리 투자 통합 금융 계산기"
+  description="원리금균등·원금균등·만기일시 대출 상환 스케줄 비교, 세후 예적금 만기 수령액, 장기 복리 투자 자산 성장 그래프까지 무료로 계산하세요."
+  canonicalPath="/finance"
+  appSchemaName="대출·예적금·복리 통합 금융 계산기"
+>
+  <section class="page-hero">
+    <span class="eyebrow">📈 대출 상환 · 예적금 세후 만기 · 복리 자산 시뮬레이터</span>
+    <h1>대출이자 · 예적금 · 복리 통합 금융 계산기</h1>
+    <p>
+      주택담보·신용대출 상환 방식별 총이자 비교, 예금·적금 15.4% 세후 실수령액, 그리고 장기 복리 적립식 투자 성장 차트를 한 페이지에서 바로 계산하세요.
+    </p>
+  </section>
+
+  <AdSlot slotKey="topBanner" label="금융 계산기 상단 배너" />
+
+  <div class="segmented" role="tablist" aria-label="금융 계산기 탭" style="margin-bottom: 22px;">
+    <button type="button" role="tab" class="segmented-btn active" data-fin-tab="loan" aria-selected="true">
+      🏠 대출 상환 계산기
+    </button>
+    <button type="button" role="tab" class="segmented-btn" data-fin-tab="savings" aria-selected="false">
+      💰 예·적금 만기 계산기
+    </button>
+    <button type="button" role="tab" class="segmented-btn" data-fin-tab="compound" aria-selected="false">
+      📊 복리 투자 시뮬레이터
+    </button>
+  </div>
+
+  <!-- TAB 1: LOAN -->
+  <section id="panel-loan" class="fin-panel">
+    <div class="calc-grid">
+      <div class="card">
+        <h2 class="card-title">대출 조건 입력</h2>
+
+        <div class="field-group">
+          <label class="field-label" for="ln-principal">
+            <span>대출 원금</span>
+            <span id="ln-principal-words" class="field-hint">{formatKoreanCurrencyWords(100_000_000)}</span>
+          </label>
+          <div class="input-wrap">
+            <input id="ln-principal" type="text" inputmode="numeric" class="text-input has-unit" value="100,000,000" />
+            <span class="input-unit">원</span>
+          </div>
+          <div class="chip-row">
+            <button type="button" class="chip-btn" data-set-ln="30000000">3,000만</button>
+            <button type="button" class="chip-btn" data-set-ln="50000000">5,000만</button>
+            <button type="button" class="chip-btn" data-set-ln="100000000">1억</button>
+            <button type="button" class="chip-btn" data-set-ln="300000000">3억</button>
+            <button type="button" class="chip-btn" data-set-ln="500000000">5억</button>
+          </div>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field-group">
+            <label class="field-label" for="ln-rate">연 이자율 (%)</label>
+            <div class="input-wrap">
+              <input id="ln-rate" type="number" step="0.05" min="0" max="50" class="text-input has-unit" value="4.2" />
+              <span class="input-unit">%</span>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="ln-months">대출 기간 (개월)</label>
+            <div class="input-wrap">
+              <input id="ln-months" type="number" step="1" min="1" max="600" class="text-input has-unit" value="120" />
+              <span class="input-unit">개월</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chip-row" style="margin-bottom: 16px;">
+          <button type="button" class="chip-btn" data-set-lnm="12">1년(12개월)</button>
+          <button type="button" class="chip-btn" data-set-lnm="36">3년(36개월)</button>
+          <button type="button" class="chip-btn" data-set-lnm="60">5년(60개월)</button>
+          <button type="button" class="chip-btn" data-set-lnm="120">10년(120개월)</button>
+          <button type="button" class="chip-btn" data-set-lnm="360">30년(360개월)</button>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field-group">
+            <label class="field-label" for="ln-grace">거치 기간 (이자만 납부)</label>
+            <div class="input-wrap">
+              <input id="ln-grace" type="number" step="1" min="0" max="120" class="text-input has-unit" value="0" />
+              <span class="input-unit">개월</span>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="ln-method">상환 방식</label>
+            <select id="ln-method" class="select-input">
+              <option value="equal_payment" selected>원리금균등 상환</option>
+              <option value="equal_principal">원금균등 상환</option>
+              <option value="bullet">만기일시 상환</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="result-hero">
+          <div id="ln-hero-label" class="result-hero-label">매월 예상 상환금 (첫 달 기준)</div>
+          <div id="ln-res-first" class="result-hero-value num">{formatWon(initialLoan.firstMonthPayment)}</div>
+          <div class="result-hero-sub">
+            총 대출 이자 <strong id="ln-res-interest-sub" class="num">{formatWon(initialLoan.totalInterest)}</strong>
+          </div>
+        </div>
+
+        <ul class="breakdown-list">
+          <li class="breakdown-item">
+            <span class="breakdown-label">대출 원금</span>
+            <span id="ln-res-principal" class="breakdown-val num">{formatWon(initialLoan.principal)}</span>
+          </li>
+          <li class="breakdown-item">
+            <span class="breakdown-label">총 이자 금액</span>
+            <span id="ln-res-interest" class="breakdown-val minus num">{formatWon(initialLoan.totalInterest)}</span>
+          </li>
+          <li class="breakdown-item">
+            <span class="breakdown-label">월 평균 상환금</span>
+            <span id="ln-res-avg" class="breakdown-val num">{formatWon(initialLoan.averageMonthlyPayment)}</span>
+          </li>
+          <li class="breakdown-item total">
+            <span>총 상환금액 (원금+이자)</span>
+            <span id="ln-res-total" class="breakdown-val num">{formatWon(initialLoan.totalPayment)}</span>
+          </li>
+        </ul>
+
+        <div class="compare-box">
+          <div class="compare-box-title">💡 상환 방식별 총 이자 즉시 비교 (동일 조건)</div>
+          <ul class="breakdown-list" style="font-size: 0.86rem;">
+            <li class="breakdown-item" style="padding: 6px 0;">
+              <span class="breakdown-label">원금균등 (총이자 최소)</span>
+              <span id="ln-cmp-ep" class="breakdown-val plus num">{formatWon(loanEqualPrin.totalInterest)}</span>
+            </li>
+            <li class="breakdown-item" style="padding: 6px 0;">
+              <span class="breakdown-label">원리금균등 (매월 고정)</span>
+              <span id="ln-cmp-eq" class="breakdown-val num">{formatWon(initialLoan.totalInterest)}</span>
+            </li>
+            <li class="breakdown-item" style="padding: 6px 0;">
+              <span class="breakdown-label">만기일시 (이자만 납부)</span>
+              <span id="ln-cmp-bu" class="breakdown-val minus num">{formatWon(loanBullet.totalInterest)}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <details class="faq-item" style="margin-top: 18px;">
+      <summary>회차별 월 상환 스케줄 펼쳐보기 (최대 상위 24회차 + 만기 회차)</summary>
+      <div class="table-scroll" style="margin-top: 14px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>회차</th>
+              <th>월 상환금</th>
+              <th>납입 원금</th>
+              <th>납입 이자</th>
+              <th>남은 원금</th>
+            </tr>
+          </thead>
+          <tbody id="ln-schedule-body">
+            {
+              initialLoan.schedule.slice(0, 12).map((row) => (
+                <tr>
+                  <td>{row.month}회차</td>
+                  <td class="num highlight-col">{formatWon(row.payment)}</td>
+                  <td class="num">{formatWon(row.principalPart)}</td>
+                  <td class="num">{formatWon(row.interestPart)}</td>
+                  <td class="num">{formatWon(row.remainingBalance)}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <!-- TAB 2: SAVINGS -->
+  <section id="panel-savings" class="fin-panel" style="display:none;">
+    <div class="calc-grid">
+      <div class="card">
+        <h2 class="card-title">예·적금 조건 입력</h2>
+
+        <div class="field-group">
+          <span class="field-label">상품 유형</span>
+          <div class="segmented" role="group" aria-label="예적금 유형">
+            <button type="button" class="segmented-btn active" data-sv-mode="installment">정기적금 (매월 납입)</button>
+            <button type="button" class="segmented-btn" data-sv-mode="deposit">정기예금 (목돈 예치)</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="sav-amount">
+            <span id="sav-amount-label">월 납입 금액</span>
+            <span id="sav-amount-words" class="field-hint">{formatKoreanCurrencyWords(500_000)}</span>
+          </label>
+          <div class="input-wrap">
+            <input id="sav-amount" type="text" inputmode="numeric" class="text-input has-unit" value="500,000" />
+            <span class="input-unit">원</span>
+          </div>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field-group">
+            <label class="field-label" for="sav-rate">연 금리 (%)</label>
+            <div class="input-wrap">
+              <input id="sav-rate" type="number" step="0.1" min="0" max="30" class="text-input has-unit" value="3.8" />
+              <span class="input-unit">%</span>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="sav-months">가입 기간 (개월)</label>
+            <div class="input-wrap">
+              <input id="sav-months" type="number" step="1" min="1" max="120" class="text-input has-unit" value="12" />
+              <span class="input-unit">개월</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="sav-tax">이자 과세 유형</label>
+          <select id="sav-tax" class="select-input">
+            <option value="normal_15_4" selected>일반과세 (15.4%)</option>
+            <option value="preferential_9_5">세금우대 (9.5%)</option>
+            <option value="tax_free">비과세 (0%)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="result-hero emerald">
+          <div class="result-hero-label">만기 세후 실수령액</div>
+          <div id="sav-res-maturity" class="result-hero-value num">{formatWon(initialSavings.maturityAmount)}</div>
+          <div class="result-hero-sub">
+            세후 순이자 <strong id="sav-res-net-int-sub" class="num">{formatWon(initialSavings.netInterest)}</strong>
+          </div>
+        </div>
+
+        <ul class="breakdown-list">
+          <li class="breakdown-item">
+            <span class="breakdown-label">납입 원금 합계</span>
+            <span id="sav-res-principal" class="breakdown-val num">{formatWon(initialSavings.totalPrincipal)}</span>
+          </li>
+          <li class="breakdown-item">
+            <span class="breakdown-label">세전 이자</span>
+            <span id="sav-res-gross-int" class="breakdown-val num">{formatWon(initialSavings.grossInterest)}</span>
+          </li>
+          <li class="breakdown-item">
+            <span class="breakdown-label">이자소득세 (<span id="sav-res-tax-rate">15.4%</span>)</span>
+            <span id="sav-res-tax" class="breakdown-val minus num">-{formatWon(initialSavings.taxAmount)}</span>
+          </li>
+          <li class="breakdown-item">
+            <span class="breakdown-label">세후 이자</span>
+            <span id="sav-res-net-int" class="breakdown-val plus num">+{formatWon(initialSavings.netInterest)}</span>
+          </li>
+          <li class="breakdown-item total">
+            <span>만기 예상 실수령액</span>
+            <span id="sav-res-total" class="breakdown-val num">{formatWon(initialSavings.maturityAmount)}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: COMPOUND -->
+  <section id="panel-compound" class="fin-panel" style="display:none;">
+    <div class="calc-grid">
+      <div class="card">
+        <h2 class="card-title">복리 투자 조건 입력</h2>
+
+        <div class="field-group">
+          <label class="field-label" for="cp-init">
+            <span>초기 투자 원금</span>
+            <span id="cp-init-words" class="field-hint">{formatKoreanCurrencyWords(10_000_000)}</span>
+          </label>
+          <div class="input-wrap">
+            <input id="cp-init" type="text" inputmode="numeric" class="text-input has-unit" value="10,000,000" />
+            <span class="input-unit">원</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="cp-monthly">
+            <span>매월 추가 적립금</span>
+            <span id="cp-monthly-words" class="field-hint">{formatKoreanCurrencyWords(500_000)}</span>
+          </label>
+          <div class="input-wrap">
+            <input id="cp-monthly" type="text" inputmode="numeric" class="text-input has-unit" value="500,000" />
+            <span class="input-unit">원</span>
+          </div>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field-group">
+            <label class="field-label" for="cp-rate">연 목표 수익률 (%)</label>
+            <div class="input-wrap">
+              <input id="cp-rate" type="number" step="0.5" min="0" max="50" class="text-input has-unit" value="7" />
+              <span class="input-unit">%</span>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="cp-years">투자 기간 (년)</label>
+            <div class="input-wrap">
+              <input id="cp-years" type="number" step="1" min="1" max="40" class="text-input has-unit" value="15" />
+              <span class="input-unit">년</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="result-hero">
+          <div class="result-hero-label"><span id="cp-res-years">15</span>년 후 예상 총 자산</div>
+          <div id="cp-res-final" class="result-hero-value num">{formatWon(initialCompound.finalValue)}</div>
+          <div class="result-hero-sub">
+            원금 대비 누적 수익률 <strong id="cp-res-roi" class="num">{formatPercent(initialCompound.returnPercent)}</strong>
+          </div>
+        </div>
+
+        <ul class="breakdown-list">
+          <li class="breakdown-item">
+            <span class="breakdown-label">총 납입 원금</span>
+            <span id="cp-res-principal" class="breakdown-val num">{formatWon(initialCompound.totalPrincipal)}</span>
+          </li>
+          <li class="breakdown-item">
+            <span class="breakdown-label">순수 복리 수익</span>
+            <span id="cp-res-profit" class="breakdown-val plus num">+{formatWon(initialCompound.totalProfit)}</span>
+          </li>
+        </ul>
+
+        <div class="chart-wrap">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:0.82rem;color:var(--text-secondary);">
+            <strong>연차별 자산 성장 그래프</strong>
+            <span>🟦 납입 원금 · 🟩 복리 수익</span>
+          </div>
+          <svg id="cp-svg" viewBox="0 0 560 200" style="width:100%;height:auto;display:block;" role="img" aria-label="복리 투자 성장 그래프"></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-scroll" style="margin-top: 18px;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>경과 연차</th>
+            <th>누적 원금</th>
+            <th>누적 복리 수익</th>
+            <th>예상 총 자산</th>
+          </tr>
+        </thead>
+        <tbody id="cp-table-body">
+          {
+            initialCompound.snapshots.map((row) => (
+              <tr>
+                <td>{row.year}년 차</td>
+                <td class="num">{formatWon(row.totalPrincipal)}</td>
+                <td class="num">{formatWon(row.totalProfit)}</td>
+                <td class="num highlight-col">{formatWon(row.totalValue)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <AdSlot slotKey="resultBottom" label="금융 계산기 결과 하단 배너" />
+  <AffiliateCard category="finance" />
+
+  <section class="section-block">
+    <article class="guide-card">
+      <h2>현명한 대출 상환 전략과 복리 자산 관리 핵심</h2>
+      <p>
+        금리 변동기에 대출 상환 방식을 올바르게 고르는 것만으로도 수백만~수천만 원의 총 이자를 아낄 수 있습니다.
+      </p>
+      <ul>
+        <li><strong>원금균등 상환</strong>: 초기 월 납입액이 다소 높지만 매달 원금이 빠르게 줄어들어 총 이자 부담이 가장 적습니다.</li>
+        <li><strong>원리금균등 상환</strong>: 매월 나가는 금액이 만기까지 동일해 가계 지출 예산을 안정적으로 계획할 수 있습니다.</li>
+        <li><strong>복리의 힘 (72의 법칙)</strong>: 연 7% 복리로 운용하면 약 10.3년(72 ÷ 7)마다 자산이 2배로 불어납니다. 수익률만큼 중요한 변수는 <strong>투자 기간</strong>과 <strong>꾸준한 적립</strong>입니다.</li>
+      </ul>
+    </article>
+  </section>
+
+  <FaqSection items={faqs} />
+
+  <script>
+    import {
+      calculateCompound,
+      calculateLoan,
+      calculateSavings,
+      type InterestTaxType,
+      type LoanMethod,
+      type SavingsMode,
+    } from '../lib/calculators/finance';
+    import { formatKoreanCurrencyWords, formatNumber, formatPercent, formatWon, parseNumberInput } from '../lib/format';
+
+    function setText(id: string, val: string) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    }
+
+    // Tab switching
+    const tabs = document.querySelectorAll<HTMLButtonElement>('[data-fin-tab]');
+    const panels: Record<string, HTMLElement | null> = {
+      loan: document.getElementById('panel-loan'),
+      savings: document.getElementById('panel-savings'),
+      compound: document.getElementById('panel-compound'),
+    };
+
+    tabs.forEach((tab) =>
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.finTab || 'loan';
+        tabs.forEach((t) => {
+          const active = t.dataset.finTab === target;
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        Object.entries(panels).forEach(([k, el]) => {
+          if (el) el.style.display = k === target ? 'block' : 'none';
+        });
+      })
+    );
+
+    // 1. Loan
+    const lnPrincipal = document.getElementById('ln-principal') as HTMLInputElement;
+    const lnRate = document.getElementById('ln-rate') as HTMLInputElement;
+    const lnMonths = document.getElementById('ln-months') as HTMLInputElement;
+    const lnGrace = document.getElementById('ln-grace') as HTMLInputElement;
+    const lnMethod = document.getElementById('ln-method') as HTMLSelectElement;
+
+    function renderLoan() {
+      const principal = Math.max(0, parseNumberInput(lnPrincipal.value, 0));
+      const annualRatePercent = Math.max(0, Number(lnRate.value) || 0);
+      const months = Math.max(1, Math.floor(Number(lnMonths.value) || 12));
+      const graceMonths = Math.max(0, Math.floor(Number(lnGrace.value) || 0));
+      const method = lnMethod.value as LoanMethod;
+
+      setText('ln-principal-words', formatKoreanCurrencyWords(principal));
+
+      const base = { principal, annualRatePercent, months, graceMonths };
+      const res = calculateLoan({ ...base, method });
+      const ep = calculateLoan({ ...base, method: 'equal_principal' });
+      const eq = calculateLoan({ ...base, method: 'equal_payment' });
+      const bu = calculateLoan({ ...base, method: 'bullet' });
+
+      setText('ln-res-first', formatWon(res.firstMonthPayment));
+      setText('ln-res-interest-sub', formatWon(res.totalInterest));
+      setText('ln-res-principal', formatWon(res.principal));
+      setText('ln-res-interest', formatWon(res.totalInterest));
+      setText('ln-res-avg', formatWon(res.averageMonthlyPayment));
+      setText('ln-res-total', formatWon(res.totalPayment));
+      setText('ln-cmp-ep', formatWon(ep.totalInterest));
+      setText('ln-cmp-eq', formatWon(eq.totalInterest));
+      setText('ln-cmp-bu', formatWon(bu.totalInterest));
+
+      const tbody = document.getElementById('ln-schedule-body');
+      if (tbody) {
+        const previewRows =
+          res.schedule.length <= 25
+            ? res.schedule
+            : [...res.schedule.slice(0, 24), res.schedule[res.schedule.length - 1]];
+        tbody.innerHTML = previewRows
+          .map(
+            (r) =>
+              `<tr><td>${r.month}회차</td><td class="num highlight-col">${formatWon(r.payment)}</td><td class="num">${formatWon(r.principalPart)}</td><td class="num">${formatWon(r.interestPart)}</td><td class="num">${formatWon(r.remainingBalance)}</td></tr>`
+          )
+          .join('');
+      }
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-set-ln]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        lnPrincipal.value = formatNumber(Number(btn.dataset.setLn));
+        renderLoan();
+      })
+    );
+    document.querySelectorAll<HTMLButtonElement>('[data-set-lnm]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        lnMonths.value = btn.dataset.setLnm || '120';
+        renderLoan();
+      })
+    );
+    lnPrincipal.addEventListener('input', renderLoan);
+    lnPrincipal.addEventListener('blur', () => {
+      lnPrincipal.value = formatNumber(Math.max(0, parseNumberInput(lnPrincipal.value, 0)));
+    });
+    [lnRate, lnMonths, lnGrace, lnMethod].forEach((el) => el.addEventListener('input', renderLoan));
+
+    // 2. Savings
+    const savAmount = document.getElementById('sav-amount') as HTMLInputElement;
+    const savRate = document.getElementById('sav-rate') as HTMLInputElement;
+    const savMonths = document.getElementById('sav-months') as HTMLInputElement;
+    const savTax = document.getElementById('sav-tax') as HTMLSelectElement;
+    const savModeBtns = document.querySelectorAll<HTMLButtonElement>('[data-sv-mode]');
+    let savMode: SavingsMode = 'installment';
+
+    function renderSavings() {
+      const amount = Math.max(0, parseNumberInput(savAmount.value, 0));
+      setText('sav-amount-words', formatKoreanCurrencyWords(amount));
+      setText('sav-amount-label', savMode === 'installment' ? '월 납입 금액' : '거치 예금 원금');
+
+      const res = calculateSavings({
+        amount,
+        annualRatePercent: Math.max(0, Number(savRate.value) || 0),
+        months: Math.max(1, Math.floor(Number(savMonths.value) || 12)),
+        mode: savMode,
+        taxType: savTax.value as InterestTaxType,
+      });
+
+      setText('sav-res-maturity', formatWon(res.maturityAmount));
+      setText('sav-res-net-int-sub', formatWon(res.netInterest));
+      setText('sav-res-principal', formatWon(res.totalPrincipal));
+      setText('sav-res-gross-int', formatWon(res.grossInterest));
+      setText('sav-res-tax-rate', `${res.taxRatePercent}%`);
+      setText('sav-res-tax', `-${formatWon(res.taxAmount)}`);
+      setText('sav-res-net-int', `+${formatWon(res.netInterest)}`);
+      setText('sav-res-total', formatWon(res.maturityAmount));
+    }
+
+    savModeBtns.forEach((btn) =>
+      btn.addEventListener('click', () => {
+        savMode = btn.dataset.svMode === 'deposit' ? 'deposit' : 'installment';
+        if (savMode === 'deposit' && parseNumberInput(savAmount.value, 0) === 500_000) {
+          savAmount.value = '10,000,000';
+        } else if (savMode === 'installment' && parseNumberInput(savAmount.value, 0) === 10_000_000) {
+          savAmount.value = '500,000';
+        }
+        savModeBtns.forEach((b) => b.classList.toggle('active', b.dataset.svMode === savMode));
+        renderSavings();
+      })
+    );
+    savAmount.addEventListener('input', renderSavings);
+    savAmount.addEventListener('blur', () => {
+      savAmount.value = formatNumber(Math.max(0, parseNumberInput(savAmount.value, 0)));
+    });
+    [savRate, savMonths, savTax].forEach((el) => el.addEventListener('input', renderSavings));
+
+    // 3. Compound + SVG Bar Chart
+    const cpInit = document.getElementById('cp-init') as HTMLInputElement;
+    const cpMonthly = document.getElementById('cp-monthly') as HTMLInputElement;
+    const cpRate = document.getElementById('cp-rate') as HTMLInputElement;
+    const cpYears = document.getElementById('cp-years') as HTMLInputElement;
+
+    function renderCompound() {
+      const initialAmount = Math.max(0, parseNumberInput(cpInit.value, 0));
+      const monthlyContribution = Math.max(0, parseNumberInput(cpMonthly.value, 0));
+      const annualRatePercent = Math.max(0, Number(cpRate.value) || 0);
+      const years = Math.max(1, Math.min(40, Math.floor(Number(cpYears.value) || 10)));
+
+      setText('cp-init-words', formatKoreanCurrencyWords(initialAmount));
+      setText('cp-monthly-words', formatKoreanCurrencyWords(monthlyContribution));
+
+      const res = calculateCompound({
+        initialAmount,
+        monthlyContribution,
+        annualRatePercent,
+        years,
+      });
+
+      setText('cp-res-years', String(res.years));
+      setText('cp-res-final', formatWon(res.finalValue));
+      setText('cp-res-roi', formatPercent(res.returnPercent));
+      setText('cp-res-principal', formatWon(res.totalPrincipal));
+      setText('cp-res-profit', `+${formatWon(res.totalProfit)}`);
+
+      const svg = document.getElementById('cp-svg');
+      if (svg) {
+        const W = 560;
+        const H = 180;
+        const padBottom = 22;
+        const maxVal = Math.max(1, res.finalValue);
+        const count = res.snapshots.length;
+        const slotW = W / count;
+        const barW = Math.max(4, Math.min(28, slotW * 0.68));
+
+        const bars = res.snapshots
+          .map((snap, i) => {
+            const x = i * slotW + (slotW - barW) / 2;
+            const totalH = (snap.totalValue / maxVal) * (H - padBottom - 10);
+            const prinH = (snap.totalPrincipal / maxVal) * (H - padBottom - 10);
+            const profH = Math.max(0, totalH - prinH);
+            const yPrin = H - padBottom - prinH;
+            const yProf = yPrin - profH;
+            const showLabel = count <= 15 || i === 0 || i === count - 1 || (i + 1) % 5 === 0;
+            const label = showLabel
+              ? `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="10" fill="#64748b">${snap.year}년</text>`
+              : '';
+            return `<rect x="${x.toFixed(1)}" y="${yPrin.toFixed(1)}" width="${barW.toFixed(1)}" height="${prinH.toFixed(1)}" rx="2" fill="#2563eb" /><rect x="${x.toFixed(1)}" y="${yProf.toFixed(1)}" width="${barW.toFixed(1)}" height="${profH.toFixed(1)}" rx="2" fill="#10b981" />${label}`;
+          })
+          .join('');
+        svg.innerHTML = `<line x1="0" y1="${H - padBottom}" x2="${W}" y2="${H - padBottom}" stroke="#cbd5e1" stroke-width="1" />${bars}`;
+      }
+
+      const tbody = document.getElementById('cp-table-body');
+      if (tbody) {
+        tbody.innerHTML = res.snapshots
+          .map(
+            (r) =>
+              `<tr><td>${r.year}년 차</td><td class="num">${formatWon(r.totalPrincipal)}</td><td class="num">${formatWon(r.totalProfit)}</td><td class="num highlight-col">${formatWon(r.totalValue)}</td></tr>`
+          )
+          .join('');
+      }
+    }
+
+    [cpInit, cpMonthly].forEach((input) => {
+      input.addEventListener('input', renderCompound);
+      input.addEventListener('blur', () => {
+        input.value = formatNumber(Math.max(0, parseNumberInput(input.value, 0)));
+      });
+    });
+    [cpRate, cpYears].forEach((el) => el.addEventListener('input', renderCompound));
+
+    renderLoan();
+    renderSavings();
+    renderCompound();
+  </script>
+</BaseLayout>

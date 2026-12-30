@@ -1,0 +1,54 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '../config/site';
+---
+
+<BaseLayout
+  title="개인정보처리방침"
+  description="머니툴즈(MoneyTools) 개인정보처리방침, 브라우저 로컬 계산 원칙 및 Google AdSense 쿠키 안내."
+  canonicalPath="/privacy"
+>
+  <section class="page-hero">
+    <span class="eyebrow">🔒 개인정보 보호 및 쿠키 정책</span>
+    <h1>개인정보처리방침</h1>
+    <p>최종 개정일: 2026년 12월 30일</p>
+  </section>
+
+  <article class="guide-card">
+    <h2>1. 개인정보의 수집 및 브라우저 내 처리 원칙</h2>
+    <p>
+      <strong>{SITE_CONFIG.siteName}({SITE_CONFIG.siteNameEn})</strong>는 회원가입이나 로그인 없이 이용할 수 있는 무료 웹 계산기 서비스입니다.
+      사용자가 연봉, 시급, 급여, 프리랜서 수입, 대출·예적금 금액 등 계산기에 입력하는 모든 수치는{' '}
+      <strong>100% 사용자의 웹 브라우저 내부에서만 계산</strong>되며, 당사 서버로 전송되거나 별도의 데이터베이스에 저장되지 않습니다.
+    </p>
+
+    <h2>2. 쿠키(Cookie) 및 제3자 광고 서비스(Google AdSense) 안내</h2>
+    <p>
+      본 서비스는 무료 운영 및 유지보수를 위해 Google AdSense 등 제3자 광고 플랫폼을 사용할 수 있습니다.
+    </p>
+    <ul>
+      <li>
+        Google을 포함한 제3자 광고 사업자는 쿠키(DART 쿠키 등)를 사용하여 사용자의 본 웹사이트 또는 다른 웹사이트 방문 기록을 기반으로 맞춤형 광고를 게재할 수 있습니다.
+      </li>
+      <li>
+        사용자는 언제든지 <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" style="color: var(--primary); text-decoration: underline;">Google 광고 설정</a>에서 맞춤형 광고를 비활성화하거나, 웹 브라우저 설정을 통해 쿠키 저장을 거부할 수 있습니다.
+      </li>
+      <li>
+        본 사이트는 사용자 편의 기능(광고 미리보기 상태 유지 등)을 위해 브라우저의 세션 저장소(sessionStorage)를 최소한으로 사용할 수 있습니다.
+      </li>
+    </ul>
+
+    <h2>3. 외부 링크 및 제휴 콘텐츠</h2>
+    <p>
+      본 웹사이트에는 참고 자료 또는 제휴 파트너 서비스로 연결되는 외부 링크가 포함될 수 있습니다. 외부 사이트로 이동한 이후의 개인정보 처리는 해당 사이트의 개인정보처리방침에 따릅니다.
+    </p>
+
+    <h2>4. 개인정보 보호 문의처</h2>
+    <p>
+      본 개인정보처리방침과 관련하여 궁금한 사항이나 요청이 있으시면 아래 이메일로 문의해 주시기 바랍니다.
+    </p>
+    <ul>
+      <li>운영자 문의 이메일: <strong>{SITE_CONFIG.contactEmail}</strong></li>
+    </ul>
+  </article>
+</BaseLayout>

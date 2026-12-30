@@ -1,0 +1,40 @@
+---
+import { SITE_CONFIG, type AffiliateOffer } from '../config/site';
+
+interface Props {
+  category: AffiliateOffer['category'];
+}
+
+const { category } = Astro.props;
+const offer = SITE_CONFIG.affiliateOffers.find((item) => item.category === category);
+---
+
+{
+  offer && (
+    <aside
+      class="affiliate-card"
+      data-enabled={offer.enabled ? 'true' : 'false'}
+      aria-label="관련 추천 정보"
+    >
+      <div>
+        <span class="affiliate-badge">{offer.badge}</span>
+        <h3>{offer.title}</h3>
+        <p>{offer.description}</p>
+      </div>
+      {offer.enabled ? (
+        <a
+          href={offer.url}
+          class="btn btn-primary"
+          target="_blank"
+          rel="noopener noreferrer sponsored"
+        >
+          {offer.ctaLabel} →
+        </a>
+      ) : (
+        <span class="btn" aria-disabled="true">
+          {offer.ctaLabel}
+        </span>
+      )}
+    </aside>
+  )
+}

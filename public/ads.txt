@@ -1,0 +1,3 @@
+# Google AdSense ads.txt
+# 애드센스 승인 후 아래 명령어를 실행하면 자동으로 채워집니다:
+# npm run set-adsense -- ca-pub-XXXXXXXXXXXXXXXX https://your-domain.pages.dev your@email.com
