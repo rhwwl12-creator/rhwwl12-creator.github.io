@@ -30,27 +30,17 @@
 
 ---
 
-## 2단계. Google AdSense 수익화 연결 (본인 명의 가입 & 정산 계좌 등록)
+## 2단계. Google AdSense 수익화 상태 (게시자 ID 연결 완료)
 
-1. [Google AdSense](https://www.google.com/adsense)에 본인 명의 계정과 수익 입금용 은행 계좌를 등록하고 사이트를 신청합니다.
-   * *(팁: Google AdSense 정책상 `*.github.io` 기본 주소보다 본인 소유 커스텀 도메인(예: `.kr` / `.com`, 연 1~2만 원 수준)이 승인률과 장기 SEO에서 훨씬 유리할 수 있습니다. 커스텀 도메인을 연결하려면 GitHub 저장소 **Settings → Pages → Custom domain**에 입력하고 `PUBLIC_SITE_URL` 변수만 새 도메인으로 바꾸면 됩니다.)*
-2. 발급받은 게시자 ID(`ca-pub-XXXXXXXXXXXXXXXX`)를 아래 두 가지 방법 중 편한 쪽으로 적용하세요.
-
-### 방법 A: 터미널 한 줄로 적용 + 자동 배포 (추천)
-```bash
-npm run set-adsense -- ca-pub-1234567890123456 https://rhwwl12-creator.github.io 내이메일@gmail.com
-git add public/ads.txt public/robots.txt
-git commit -m "chore: enable Google AdSense ads.txt"
-git push
-```
-그리고 GitHub 저장소 **Settings → Secrets and variables → Actions → Variables**에서 `PUBLIC_ADSENSE_CLIENT_ID` 변수 값으로 `ca-pub-1234567890123456`을 저장한 뒤 **Actions → Deploy MoneyTools to GitHub Pages → Run workflow**를 누르면 모든 페이지에 애드센스 스크립트와 반응형 광고 슬롯이 자동 활성화됩니다.
-
-### 방법 B: GitHub 웹 화면에서만 변수 설정하기
-1. 저장소 **Settings → Secrets and variables → Actions → Variables**에서 아래 변수를 추가:
-   * `PUBLIC_ADSENSE_CLIENT_ID`: `ca-pub-XXXXXXXXXXXXXXXX`
-   * `PUBLIC_CONTACT_EMAIL`: `본인문의이메일@gmail.com` (선택)
-   * `PUBLIC_SITE_URL`: `https://본인커스텀도메인` (커스텀 도메인 사용 시)
-2. `public/ads.txt` 파일에 `google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0` 한 줄을 추가해 커밋하면 자동 배포됩니다.
+* **연결된 게시자 ID**: `ca-pub-9116301778704754` (`pub-9116301778704754`)
+* **적용 완료 항목**:
+  * `https://rhwwl12-creator.github.io/ads.txt` (`google.com, pub-9116301778704754, DIRECT, f08c47fec0942fa0`)
+  * 모든 페이지 `<head>`에 `<meta name="google-adsense-account" content="ca-pub-9116301778704754" />` 및 자동 광고 `<script>` 반영 완료
+* **애드센스 대시보드에서 하실 일**:
+  1. [Google AdSense](https://www.google.com/adsense) → **[사이트]** → 사이트 추가 및 **[검토 요청]** 클릭
+  2. **[광고] → [사이트 기준]**에서 **자동 광고(Auto Ads)**를 켜두면 승인 즉시 자동 게재됩니다.
+  3. *(선택)* 승인 후 특정 위치에 고정 디스플레이 배너를 넣고 싶다면 애드센스에서 생성한 슬롯 ID(숫자)를 GitHub 저장소 변수 `PUBLIC_ADSENSE_SLOT_TOP`, `PUBLIC_ADSENSE_SLOT_RESULT`, `PUBLIC_ADSENSE_SLOT_CONTENT`에 등록하면 바로 활성화됩니다.
+  * *(참고: 애드센스 사이트 심사에서 커스텀 도메인을 연결하고 싶다면 GitHub 저장소 **Settings → Pages → Custom domain**에 도메인을 연결하고 `PUBLIC_SITE_URL` 변수만 새 도메인으로 변경하면 됩니다.)*
 
 ---
 

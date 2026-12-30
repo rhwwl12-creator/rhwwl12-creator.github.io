@@ -18,7 +18,7 @@ export const SITE_CONFIG = {
   siteUrl: (env.PUBLIC_SITE_URL || 'https://rhwwl12-creator.github.io').replace(/\/$/, ''),
   contactEmail: (env.PUBLIC_CONTACT_EMAIL || '').trim(),
   contactUrl: 'https://github.com/rhwwl12-creator/rhwwl12-creator.github.io/issues',
-  adsenseClientId: (env.PUBLIC_ADSENSE_CLIENT_ID || '').trim(),
+  adsenseClientId: (env.PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-9116301778704754').trim(),
   adsenseSlots: {
     topBanner: (env.PUBLIC_ADSENSE_SLOT_TOP || '').trim(),
     resultBottom: (env.PUBLIC_ADSENSE_SLOT_RESULT || '').trim(),

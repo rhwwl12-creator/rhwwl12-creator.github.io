@@ -75,11 +75,14 @@ const webAppSchema = appSchemaName
 
     {
       adsenseClientId && (
-        <script
-          async
-          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClientId}`}
-          crossorigin="anonymous"
-        />
+        <>
+          <meta name="google-adsense-account" content={adsenseClientId} />
+          <script
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClientId}`}
+            crossorigin="anonymous"
+          />
+        </>
       )
     }
 

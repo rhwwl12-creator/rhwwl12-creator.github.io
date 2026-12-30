@@ -9,7 +9,7 @@ interface Props {
 const { slotKey, label = '반응형 디스플레이 광고 슬롯' } = Astro.props;
 const clientId = SITE_CONFIG.adsenseClientId;
 const slotId = SITE_CONFIG.adsenseSlots[slotKey];
-const isConfigured = Boolean(clientId);
+const isConfigured = Boolean(clientId && slotId);
 ---
 
 <aside
@@ -27,7 +27,7 @@ const isConfigured = Boolean(clientId);
           class="adsbygoogle"
           style="display:block"
           data-ad-client={clientId}
-          data-ad-slot={slotId || undefined}
+          data-ad-slot={slotId}
           data-ad-format="auto"
           data-full-width-responsive="true"
         />
@@ -37,10 +37,11 @@ const isConfigured = Boolean(clientId);
       </div>
     ) : (
       <div class="ad-preview-box">
-        <strong>Google AdSense 슬롯 ({label})</strong>
+        <strong>Google AdSense 수동 슬롯 ({label})</strong>
         <span>
-          실제 방문자 및 애드센스 심사 크롤러에게는 숨겨집니다. 승인 후{' '}
-          <code>npm run set-adsense</code> 실행 시 자동 노출됩니다.
+          {clientId
+            ? `자동 광고(${clientId})가 이미 연결되어 있습니다. 애드센스 승인 후 개별 광고 단위 슬롯 ID를 추가하면 이 위치에 고정 배너로도 노출됩니다.`
+            : '실제 방문자 및 애드센스 심사 크롤러에게는 숨겨집니다.'}
         </span>
       </div>
     )
